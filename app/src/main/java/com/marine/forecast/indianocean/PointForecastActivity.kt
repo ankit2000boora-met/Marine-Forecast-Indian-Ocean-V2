@@ -115,7 +115,7 @@ class PointForecastActivity : AppCompatActivity() {
 
         addText(
             root,
-            "Wind • Gust • Waves • Swell • Rain • Clouds • Sea State",
+            "Wind • Gust • Waves • Swell • Rain • Clouds • Visibility • Sea State",
             13f, Color.LTGRAY, false
         )
 
@@ -153,6 +153,9 @@ class PointForecastActivity : AppCompatActivity() {
 
                         showWindForecast(forecastContainer, data)
                         showWaveForecast(forecastContainer, data)
+                        showRainCloudForecast(forecastContainer, data)
+                        showVisibilityForecast(forecastContainer, data)
+                        showSeaStateForecast(forecastContainer, data)
 
                         button.isEnabled = true
                     }
@@ -216,6 +219,43 @@ class PointForecastActivity : AppCompatActivity() {
             "N/A"
         } else {
             "${degrees.toInt()}° ${compassDirection(degrees)}"
+        }
+    }
+
+    private fun visibilityValue(
+        array: JSONArray?,
+        index: Int
+    ): String {
+        if (array == null ||
+            index >= array.length() ||
+            array.isNull(index)
+        ) {
+            return "N/A"
+        }
+
+        val metres = array.optDouble(index, Double.NaN)
+
+        return if (metres.isNaN()) {
+            "N/A"
+        } else {
+            String.format(Locale.US, "%.1f", metres / 1000.0)
+        }
+    }
+
+    private fun seaState(heightText: String): String {
+        val height = heightText.toDoubleOrNull()
+            ?: return "N/A"
+
+        return when {
+            height < 0.1 -> "0 Calm"
+            height < 0.5 -> "2 Smooth"
+            height < 1.25 -> "3 Slight"
+            height < 2.5 -> "4 Moderate"
+            height < 4.0 -> "5 Rough"
+            height < 6.0 -> "6 Very Rough"
+            height < 9.0 -> "7 High"
+            height < 14.0 -> "8 Very High"
+            else -> "9 Phenomenal"
         }
     }
 
@@ -381,6 +421,177 @@ class PointForecastActivity : AppCompatActivity() {
         addText(
             root,
             "Height: metres | Direction: degrees + compass | Period: seconds",
+            11f,
+            Color.LTGRAY,
+            false
+        )
+    }
+
+    private fun showRainCloudForecast(
+        root: LinearLayout,
+        data: Map<String, JSONObject>
+    ) {
+        val gfs = data["GFS_WEATHER"]?.optJSONObject("hourly")
+        val ecmwf = data["ECMWF_WEATHER"]?.optJSONObject("hourly")
+
+        val times = gfs?.optJSONArray("time")
+
+        val output = StringBuilder()
+
+        output.append(
+            "TIME       MODEL  RAIN(mm)  RAIN PROB(%)  CLOUD TOTAL/LOW/MID/HIGH(%)\n"
+        )
+        output.append(
+            "--------------------------------------------------------------------------\n"
+        )
+
+        val count = times?.length() ?: 0
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+
+            for ((modelName, model) in listOf(
+                "GFS" to gfs,
+                "ECMWF" to ecmwf
+            )) {
+                val rain = model?.optJSONArray("rain")
+                val probability =
+                    model?.optJSONArray("precipitation_probability")
+
+                val total = model?.optJSONArray("cloud_cover")
+                val low = model?.optJSONArray("cloud_cover_low")
+                val mid = model?.optJSONArray("cloud_cover_mid")
+                val high = model?.optJSONArray("cloud_cover_high")
+
+                output.append(
+                    String.format(
+                        Locale.US,
+                        "%-16s %-6s %-9s %-13s %s/%s/%s/%s\n",
+                        time.replace("T", " "),
+                        modelName,
+                        numberValue(rain, i),
+                        numberValue(probability, i),
+                        numberValue(total, i),
+                        numberValue(low, i),
+                        numberValue(mid, i),
+                        numberValue(high, i)
+                    )
+                )
+            }
+        }
+
+        addForecastTable(
+            root,
+            "RAINFALL AND CLOUD COVER",
+            output.toString()
+        )
+
+        addText(
+            root,
+            "Rain: mm/hour | Rain probability: % | Cloud cover: %",
+            11f,
+            Color.LTGRAY,
+            false
+        )
+    }
+
+    private fun showVisibilityForecast(
+        root: LinearLayout,
+        data: Map<String, JSONObject>
+    ) {
+        val gfs = data["GFS_WEATHER"]?.optJSONObject("hourly")
+        val ecmwf = data["ECMWF_WEATHER"]?.optJSONObject("hourly")
+
+        val times = gfs?.optJSONArray("time")
+        val gfsVisibility = gfs?.optJSONArray("visibility")
+        val ecmwfVisibility = ecmwf?.optJSONArray("visibility")
+
+        val output = StringBuilder()
+
+        output.append("TIME              GFS VISIBILITY(km)    ECMWF VISIBILITY(km)\n")
+        output.append("-------------------------------------------------------------\n")
+
+        val count = times?.length() ?: 0
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+
+            output.append(
+                String.format(
+                    Locale.US,
+                    "%-18s %-21s %-21s\n",
+                    time.replace("T", " "),
+                    visibilityValue(gfsVisibility, i),
+                    visibilityValue(ecmwfVisibility, i)
+                )
+            )
+        }
+
+        addForecastTable(
+            root,
+            "HORIZONTAL VISIBILITY",
+            output.toString()
+        )
+
+        addText(
+            root,
+            "Visibility: kilometres",
+            11f,
+            Color.LTGRAY,
+            false
+        )
+    }
+
+    private fun showSeaStateForecast(
+        root: LinearLayout,
+        data: Map<String, JSONObject>
+    ) {
+        val gfs = data["GFS_WAVES"]?.optJSONObject("hourly")
+        val ecmwf = data["ECMWF_WAVES"]?.optJSONObject("hourly")
+
+        val times = gfs?.optJSONArray("time")
+        val gfsHeight = gfs?.optJSONArray("wave_height")
+        val ecmwfHeight = ecmwf?.optJSONArray("wave_height")
+
+        val output = StringBuilder()
+
+        output.append(
+            "TIME              GFS WAVE(m)  GFS SEA STATE       ECMWF WAVE(m)  ECMWF SEA STATE\n"
+        )
+        output.append(
+            "----------------------------------------------------------------------------------\n"
+        )
+
+        val count = times?.length() ?: 0
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+
+            val gfsWave = numberValue(gfsHeight, i)
+            val ecmwfWave = numberValue(ecmwfHeight, i)
+
+            output.append(
+                String.format(
+                    Locale.US,
+                    "%-18s %-12s %-19s %-14s %s\n",
+                    time.replace("T", " "),
+                    gfsWave,
+                    seaState(gfsWave),
+                    ecmwfWave,
+                    seaState(ecmwfWave)
+                )
+            )
+        }
+
+        addForecastTable(
+            root,
+            "SEA STATE — DOUGLAS SCALE",
+            output.toString()
+        )
+
+        addText(
+            root,
+            "Calculated from significant wave height. Scale 0–9: Calm to Phenomenal.",
             11f,
             Color.LTGRAY,
             false
