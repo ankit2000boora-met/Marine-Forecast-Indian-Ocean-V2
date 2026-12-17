@@ -77,8 +77,9 @@ class MarineDataRepository {
             "&models=$model" +
             "&wind_speed_unit=kn" +
             "&precipitation_unit=mm" +
-            "&forecast_days=5" +
-            "&timezone=Asia%2FKolkata"
+                        "&forecast_days=5" +
+            "&timezone=Asia%2FKolkata" +
+            "&cell_selection=sea"
     }
 
     private fun marineUrl(
