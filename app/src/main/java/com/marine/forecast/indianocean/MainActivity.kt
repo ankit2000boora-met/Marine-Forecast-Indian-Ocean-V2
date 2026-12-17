@@ -35,6 +35,22 @@ class MainActivity : AppCompatActivity() {
 
         scroll.addView(root)
 
+        // MARINE FORECAST LOGO
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.marine_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Marine Forecast Indian Ocean logo"
+        }
+
+        root.addView(
+            logo,
+            LinearLayout.LayoutParams(190, 190).apply {
+                gravity = Gravity.CENTER
+            }
+        )
+
+        addSpace(root, 10)
+
         val top = TextView(this).apply {
             text = "🌊  MARINE FORECAST"
             textSize = 25f
@@ -138,10 +154,7 @@ class MainActivity : AppCompatActivity() {
 
         root.addView(
             divider,
-            LinearLayout.LayoutParams(
-                110,
-                2
-            ).apply {
+            LinearLayout.LayoutParams(110, 2).apply {
                 gravity = Gravity.CENTER
             }
         )
@@ -163,10 +176,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 11f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(185, 201, 216))
-            typeface = Typeface.create(
-                Typeface.DEFAULT,
-                Typeface.NORMAL
-            )
+            typeface = Typeface.DEFAULT
         }
         root.addView(designedBy)
 
@@ -177,10 +187,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 30f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(227, 213, 184))
-            typeface = Typeface.create(
-                "cursive",
-                Typeface.NORMAL
-            )
+            typeface = Typeface.create("cursive", Typeface.NORMAL)
         }
         root.addView(creatorName)
 
