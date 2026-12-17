@@ -22,6 +22,9 @@
         <activity
             android:name=".AreaForecastActivity"
             android:exported="false" />
+        <activity
+    android:name=".PointForecastActivity"
+    android:exported="false" />
 
     </application>
 
