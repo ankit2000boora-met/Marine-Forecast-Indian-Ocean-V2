@@ -643,4 +643,90 @@ Directions use circular averaging.
                     "$model AREA ${wave.title}",
                     output.toString()
                 )
+                            }
+        }
+    }
+
+    private fun addText(
+        parent: LinearLayout,
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean
+    ) {
+        val text = TextView(this).apply {
+            this.text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setPadding(2, 5, 2, 5)
+        }
+        parent.addView(text)
+    }
+
+    private fun addSpace(parent: LinearLayout, height: Int) {
+        val space = View(this)
+        parent.addView(
+            space,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                height
+            )
+        )
+    }
+
+    private fun addInfoCard(
+        parent: LinearLayout,
+        message: String
+    ) {
+        val card = TextView(this).apply {
+            text = message
+            textSize = 13f
+            setTextColor(white)
+            setPadding(16, 16, 16, 16)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(10, 57, 79))
+                cornerRadius = 14f
+                setStroke(1, cyan)
+            }
+        }
+
+        parent.addView(card)
+    }
+
+    private fun addForecastTable(
+        parent: LinearLayout,
+        heading: String,
+        tableData: String
+    ) {
+        addSpace(parent, 18)
+        addText(parent, heading, 16f, cyan, true)
+        addSpace(parent, 6)
+
+        val horizontalScroll = HorizontalScrollView(this)
+
+        val table = TextView(this).apply {
+            text = tableData
+            textSize = 11f
+            setTextColor(white)
+            typeface = Typeface.MONOSPACE
+            setPadding(12, 12, 12, 12)
+            setTextIsSelectable(true)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(3, 32, 49))
+                cornerRadius = 12f
+                setStroke(1, Color.rgb(35, 110, 130))
+            }
+        }
+
+        horizontalScroll.addView(table)
+        parent.addView(
+            horizontalScroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+}
        
