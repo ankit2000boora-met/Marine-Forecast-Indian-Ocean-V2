@@ -6,6 +6,8 @@
     <application
         android:allowBackup="true"
         android:label="समुद्री मौसम पूर्वानुमान"
+        android:icon="@mipmap/marine_logo"
+        android:roundIcon="@mipmap/marine_logo"
         android:theme="@style/AppTheme">
 
         <activity
@@ -17,14 +19,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-                </activity>
+        </activity>
 
         <activity
             android:name=".AreaForecastActivity"
             android:exported="false" />
+
         <activity
-    android:name=".PointForecastActivity"
-    android:exported="false" />
+            android:name=".PointForecastActivity"
+            android:exported="false" />
 
     </application>
 
