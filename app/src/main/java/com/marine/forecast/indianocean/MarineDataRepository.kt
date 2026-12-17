@@ -77,7 +77,7 @@ class MarineDataRepository {
             "&models=$model" +
             "&wind_speed_unit=kn" +
             "&precipitation_unit=mm" +
-                        "&forecast_days=5" +
+             "&forecast_hours=120" +
             "&timezone=Asia%2FKolkata" +
             "&cell_selection=sea"
     }
@@ -111,7 +111,7 @@ class MarineDataRepository {
             "&longitude=$lon" +
             "&hourly=$variables" +
             "&models=$model" +
-            "&forecast_days=5" +
+            "&forecast_hours=120" +
             "&timezone=Asia%2FKolkata" +
             "&cell_selection=sea"
     }
