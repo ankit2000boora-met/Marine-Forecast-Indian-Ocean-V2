@@ -14,6 +14,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.abs
 
 class AreaForecastActivity : AppCompatActivity() {
 
@@ -21,7 +25,8 @@ class AreaForecastActivity : AppCompatActivity() {
     private val cyan = Color.rgb(0, 210, 225)
     private val white = Color.WHITE
 
-    private val coordinateFields = mutableListOf<Pair<EditText, EditText>>()
+    private val coordinateFields =
+        mutableListOf<Pair<EditText, EditText>>()
 
     private lateinit var forecastContainer: LinearLayout
     private lateinit var statusView: TextView
@@ -140,7 +145,10 @@ class AreaForecastActivity : AppCompatActivity() {
         }
     }
 
-    private fun addCoordinateCard(parent: LinearLayout, heading: String) {
+    private fun addCoordinateCard(
+        parent: LinearLayout,
+        heading: String
+    ) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(12, 17, 12, 17)
@@ -238,19 +246,45 @@ class AreaForecastActivity : AppCompatActivity() {
             return
         }
 
+        // Generate 20 locations in a 4-row x 5-column grid.
+        val samplePoints = mutableListOf<Pair<Double, Double>>()
+
+        for (row in 0 until 4) {
+            val vertical = row / 3.0
+
+            for (col in 0 until 5) {
+                val horizontal = col / 4.0
+
+                val northLat =
+                    nw.first + (ne.first - nw.first) * horizontal
+                val southLat =
+                    sw.first + (se.first - sw.first) * horizontal
+
+                val northLon =
+                    nw.second + (ne.second - nw.second) * horizontal
+                val southLon =
+                    sw.second + (se.second - sw.second) * horizontal
+
+                val latitude =
+                    northLat + (southLat - northLat) * vertical
+                val longitude =
+                    northLon + (southLon - northLon) * vertical
+
+                samplePoints.add(Pair(latitude, longitude))
+            }
+        }
+
         val centre = Pair(
             (nw.first + ne.first + se.first + sw.first) / 4.0,
             (nw.second + ne.second + se.second + sw.second) / 4.0
         )
-
-        val samplePoints = listOf(nw, ne, se, sw, centre)
 
         forecastContainer.removeAllViews()
         generateButton.isEnabled = false
         generateButton.alpha = 0.5f
 
         statusView.text =
-            "Downloading live forecasts from 5 area locations...\nPlease wait."
+            "Downloading live forecasts from 20 area locations...\nPlease wait."
 
         Thread {
             try {
@@ -276,7 +310,7 @@ class AreaForecastActivity : AppCompatActivity() {
 
                     statusView.text =
                         "AREA FORECAST RECEIVED SUCCESSFULLY\n" +
-                        "5 sampling locations • Centre: " +
+                        "20 sampling locations • Centre: " +
                         String.format(
                             Locale.US,
                             "%.3f°, %.3f°",
@@ -339,10 +373,6 @@ class AreaForecastActivity : AppCompatActivity() {
         return result
     }
 
-    private fun average(values: List<Double>): Double? {
-        return if (values.isEmpty()) null else values.average()
-    }
-
     private fun rangeText(values: List<Double>): String {
         if (values.isEmpty()) return "N/A"
 
@@ -363,18 +393,16 @@ class AreaForecastActivity : AppCompatActivity() {
 
         for (angle in values) {
             val radians = Math.toRadians(angle)
-            x += kotlin.math.cos(radians)
-            y += kotlin.math.sin(radians)
+            x += cos(radians)
+            y += sin(radians)
         }
 
-        if (kotlin.math.abs(x) < 0.000001 &&
-            kotlin.math.abs(y) < 0.000001
-        ) {
+        if (abs(x) < 0.000001 && abs(y) < 0.000001) {
             return "Variable"
         }
 
         val degrees =
-            (Math.toDegrees(kotlin.math.atan2(y, x)) + 360.0) % 360.0
+            (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
 
         val directions = listOf(
             "N", "NNE", "NE", "ENE",
@@ -398,34 +426,17 @@ class AreaForecastActivity : AppCompatActivity() {
         return rangeText(values.map { it / 1000.0 })
     }
 
-    private fun seaState(height: Double?): String {
-        if (height == null) return "N/A"
-
-        return when {
-            height < 0.1 -> "0 Calm"
-            height < 0.5 -> "2 Smooth"
-            height < 1.25 -> "3 Slight"
-            height < 2.5 -> "4 Moderate"
-            height < 4.0 -> "5 Rough"
-            height < 6.0 -> "6 Very Rough"
-            height < 9.0 -> "7 High"
-            height < 14.0 -> "8 Very High"
-            else -> "9 Phenomenal"
-        }
-    }
-
     private fun showAreaSummary(root: LinearLayout) {
         addSpace(root, 22)
         addText(root, "AREA SAMPLING INFORMATION", 19f, cyan, true)
         addSpace(root, 10)
 
         val details = """
-Sampling method: 5 locations
-1. North-West corner
-2. North-East corner
-3. South-East corner
-4. South-West corner
-5. Geographical centre
+Sampling method: 20 locations (4 rows x 5 columns)
+1. North-West to North-East boundary
+2. Second row across the area
+3. Third row across the area
+4. South-West to South-East boundary
 
 Area values use available sample data.
 Average and minimum-maximum ranges are shown.
@@ -475,7 +486,11 @@ Directions use circular averaging.
                 )
             }
 
-            addForecastTable(root, "$model AREA WIND FORECAST", output.toString())
+            addForecastTable(
+                root,
+                "$model AREA WIND FORECAST",
+                output.toString()
+            )
 
             val rainOutput = StringBuilder()
             rainOutput.append(
@@ -502,7 +517,11 @@ Directions use circular averaging.
                 )
             }
 
-            addForecastTable(root, "$model AREA RAINFALL", rainOutput.toString())
+            addForecastTable(
+                root,
+                "$model AREA RAINFALL",
+                rainOutput.toString()
+            )
 
             val cloudOutput = StringBuilder()
             cloudOutput.append(
@@ -628,7 +647,9 @@ Directions use circular averaging.
 
                     output.append(
                         String.format(
-                            Locale.US,
+                            Locale.
+                            
+US,
                             "%-18s %-20s %-11s %s\n",
                             time.replace("T", " "),
                             rangeText(height),
@@ -643,4 +664,171 @@ Directions use circular averaging.
                     "$model AREA ${wave.title}",
                     output.toString()
                 )
-       
+            }
+        }
+
+        addSpace(root, 8)
+        addText(
+            root,
+            "Wave height: metres | Direction: degrees | Period: seconds",
+            11f, Color.LTGRAY, false
+        )
+    }
+
+    // Draws a bordered table with individual row and column cells.
+    private fun addForecastTable(
+        parent: LinearLayout,
+        heading: String,
+        content: String
+    ) {
+        addSpace(parent, 24)
+        addText(parent, heading, 18f, cyan, true)
+        addSpace(parent, 10)
+
+        val lines = content.lines()
+            .filter { it.isNotBlank() }
+            .filterNot { line ->
+                line.trim().all { it == '-' }
+            }
+
+        val tableCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(3, 3, 3, 3)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(4, 35, 53))
+                cornerRadius = 10f
+                setStroke(3, cyan)
+            }
+        }
+
+        val horizontalScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            isFillViewport = false
+        }
+
+        val table = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        for ((rowIndex, line) in lines.withIndex()) {
+            val cells = line.trim().split(Regex("\\s{2,}"))
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            for ((cellIndex, cell) in cells.withIndex()) {
+                val cellView = TextView(this).apply {
+                    text = cell.trim()
+                    textSize = 11f
+                    typeface = Typeface.MONOSPACE
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(if (rowIndex == 0) cyan else white)
+                    setPadding(10, 12, 10, 12)
+                    minWidth = if (cellIndex == 0) 125 else 110
+                    setLineSpacing(2f, 1f)
+
+                    background = GradientDrawable().apply {
+                        setColor(
+                            if (rowIndex == 0) {
+                                Color.rgb(9, 67, 87)
+                            } else {
+                                Color.rgb(4, 35, 53)
+                            }
+                        )
+                        setStroke(1, cyan)
+                    }
+
+                    if (rowIndex == 0) {
+                        setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                    }
+                }
+
+                row.addView(
+                    cellView,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+
+            table.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        horizontalScroll.addView(table)
+
+        tableCard.addView(
+            horizontalScroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        parent.addView(
+            tableCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
+    private fun addInfoCard(
+        parent: LinearLayout,
+        information: String
+    ) {
+        val card = TextView(this).apply {
+            text = information
+            textSize = 13f
+            setTextColor(white)
+            setPadding(16, 16, 16, 16)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(10, 57, 79))
+                cornerRadius = 14f
+                setStroke(2, cyan)
+            }
+        }
+
+        parent.addView(card)
+    }
+
+    private fun addText(
+        parent: LinearLayout,
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean
+    ) {
+        val view = TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+
+            if (bold) {
+                typeface = Typeface.DEFAULT_BOLD
+            }
+        }
+
+        parent.addView(view)
+    }
+
+    private fun addSpace(
+        parent: LinearLayout,
+        height: Int
+    ) {
+        parent.addView(
+            View(this),
+            LinearLayout.LayoutParams(1, height)
+        )
+    }
+}
