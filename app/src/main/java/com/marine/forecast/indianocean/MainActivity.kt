@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
 
         addText(root, "Choose Your Forecast", 24f, white, true)
         addSpace(root, 10)
+
         addText(
             root,
             "Professional marine conditions across the Indian Ocean",
@@ -103,7 +104,7 @@ class MainActivity : AppCompatActivity() {
             root,
             "📍  SINGLE POINT FORECAST",
             "Latitude and longitude",
-            "Compare GFS, ECMWF and Meteoblue forecasts",
+            "Compare GFS and ECMWF forecasts",
             "POINT"
         )
 
@@ -127,6 +128,83 @@ class MainActivity : AppCompatActivity() {
             true
         )
 
+        // CREATOR BRANDING - HOME SCREEN ONLY
+
+        addSpace(root, 35)
+
+        val divider = View(this).apply {
+            setBackgroundColor(Color.rgb(65, 135, 155))
+        }
+
+        root.addView(
+            divider,
+            LinearLayout.LayoutParams(
+                110,
+                2
+            ).apply {
+                gravity = Gravity.CENTER
+            }
+        )
+
+        addSpace(root, 18)
+
+        val symbols = TextView(this).apply {
+            text = "✦   ⚓   🧭   ✦"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+        }
+        root.addView(symbols)
+
+        addSpace(root, 14)
+
+        val designedBy = TextView(this).apply {
+            text = "Designed & Forecasted by"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(185, 201, 216))
+            typeface = Typeface.create(
+                Typeface.DEFAULT,
+                Typeface.NORMAL
+            )
+        }
+        root.addView(designedBy)
+
+        addSpace(root, 5)
+
+        val creatorName = TextView(this).apply {
+            text = "Ankit Boora"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(227, 213, 184))
+            typeface = Typeface.create(
+                "cursive",
+                Typeface.NORMAL
+            )
+        }
+        root.addView(creatorName)
+
+        addSpace(root, 8)
+
+        val profession = TextView(this).apply {
+            text = "🌦️  MARINE WEATHER FORECASTER  🌊"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        root.addView(profession)
+
+        addSpace(root, 10)
+
+        addText(
+            root,
+            "WIND  •  WAVES  •  SWELL  •  WEATHER",
+            10f,
+            Color.LTGRAY,
+            false
+        )
+
         setContentView(scroll)
     }
 
@@ -148,25 +226,25 @@ class MainActivity : AppCompatActivity() {
             elevation = 8f
             isClickable = true
             isFocusable = true
-            
-setOnClickListener {
-    if (mode == "AREA") {
-        startActivity(
-            android.content.Intent(
-                this@MainActivity,
-                AreaForecastActivity::class.java
-            )
-        )
-    } else {
-        startActivity(
-            android.content.Intent(
-                this@MainActivity,
-                PointForecastActivity::class.java
-            )
-        )
-    }
-}
+
+            setOnClickListener {
+                if (mode == "AREA") {
+                    startActivity(
+                        android.content.Intent(
+                            this@MainActivity,
+                            AreaForecastActivity::class.java
+                        )
+                    )
+                } else {
+                    startActivity(
+                        android.content.Intent(
+                            this@MainActivity,
+                            PointForecastActivity::class.java
+                        )
+                    )
+                }
             }
+        }
 
         val heading = TextView(this).apply {
             text = title
