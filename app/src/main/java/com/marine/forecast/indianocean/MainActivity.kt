@@ -158,11 +158,12 @@ setOnClickListener {
             )
         )
     } else {
-        Toast.makeText(
-            this@MainActivity,
-            "Single Point Forecast is coming next.",
-            Toast.LENGTH_SHORT
-        ).show()
+        startActivity(
+            android.content.Intent(
+                this@MainActivity,
+                PointForecastActivity::class.java
+            )
+        )
     }
 }
             }
