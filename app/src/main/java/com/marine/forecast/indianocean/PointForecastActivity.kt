@@ -80,8 +80,6 @@ class PointForecastActivity : AppCompatActivity() {
         addModelCard(root, "GFS", "Global Forecast System")
         addSpace(root, 12)
         addModelCard(root, "ECMWF", "European Centre Forecast Model")
-        addSpace(root, 12)
-        addModelCard(root, "METEOBLUE", "High-resolution weather forecast")
 
         addSpace(root, 25)
 
@@ -259,6 +257,7 @@ class PointForecastActivity : AppCompatActivity() {
         }
     }
 
+    // Improved forecast table with horizontal and vertical grid lines.
     private fun addForecastTable(
         parent: LinearLayout,
         heading: String,
@@ -268,24 +267,101 @@ class PointForecastActivity : AppCompatActivity() {
         addText(parent, heading, 19f, cyan, true)
         addSpace(parent, 10)
 
-        val table = TextView(this).apply {
-            text = content
-            textSize = 11f
-            typeface = Typeface.MONOSPACE
-            setTextColor(white)
-            setPadding(12, 15, 12, 15)
+        val lines = content.lines()
+            .filter { it.isNotBlank() }
+            .filterNot { it.trim().all { char -> char == '-' } }
+
+        val tableCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(3, 3, 3, 3)
             background = GradientDrawable().apply {
                 setColor(Color.rgb(5, 38, 57))
                 cornerRadius = 12f
+                setStroke(3, cyan)
             }
         }
 
         val horizontal = HorizontalScrollView(this).apply {
             isFillViewport = false
-            addView(table)
+            isHorizontalScrollBarEnabled = true
         }
 
-        parent.addView(horizontal)
+        val table = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        for ((rowIndex, line) in lines.withIndex()) {
+
+            val cells = line.trim().split(Regex("\\s{2,}"))
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            for ((cellIndex, cell) in cells.withIndex()) {
+
+                val cellView = TextView(this).apply {
+                    text = cell.trim()
+                    textSize = 11f
+                    typeface = Typeface.MONOSPACE
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(if (rowIndex == 0) cyan else white)
+                    setPadding(10, 12, 10, 12)
+                    minWidth = if (cellIndex == 0) 125 else 130
+                    setLineSpacing(2f, 1f)
+
+                    background = GradientDrawable().apply {
+                        setColor(
+                            if (rowIndex == 0) {
+                                Color.rgb(9, 67, 87)
+                            } else {
+                                Color.rgb(5, 38, 57)
+                            }
+                        )
+                        setStroke(1, cyan)
+                    }
+
+                    if (rowIndex == 0) {
+                        setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                    }
+                }
+
+                row.addView(
+                    cellView,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+
+            table.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        horizontal.addView(table)
+
+        tableCard.addView(
+            horizontal,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        parent.addView(
+            tableCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 
     private fun showWindForecast(
@@ -508,8 +584,12 @@ class PointForecastActivity : AppCompatActivity() {
 
         val output = StringBuilder()
 
-        output.append("TIME              GFS VISIBILITY(km)    ECMWF VISIBILITY(km)\n")
-        output.append("-------------------------------------------------------------\n")
+        output.append(
+            "TIME              GFS VISIBILITY(km)    ECMWF VISIBILITY(km)\n"
+        )
+        output.append(
+            "-------------------------------------------------------------\n"
+        )
 
         val count = times?.length() ?: 0
 
