@@ -9,6 +9,9 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
 
 class PointForecastActivity : AppCompatActivity() {
 
@@ -103,7 +106,6 @@ class PointForecastActivity : AppCompatActivity() {
             }
         }
 
-        
         val statusView = TextView(this).apply {
             text = "Enter coordinates and generate your forecast."
             textSize = 14f
@@ -114,6 +116,24 @@ class PointForecastActivity : AppCompatActivity() {
 
         root.addView(button)
         root.addView(statusView)
+
+        addSpace(root, 22)
+
+        addText(
+            root,
+            "5-DAY HOURLY MARINE FORECAST",
+            14f, cyan, true
+        )
+
+        addSpace(root, 10)
+
+        addText(
+            root,
+            "Wind • Gust • Waves • Swell • Rain • Clouds • Sea State",
+            13f, Color.LTGRAY, false
+        )
+
+        setContentView(scroll)
 
         button.setOnClickListener {
 
@@ -135,22 +155,13 @@ class PointForecastActivity : AppCompatActivity() {
                 try {
                     val data = MarineDataRepository().fetchAll(lat, lon)
 
-                    val gfsHours = data["GFS_WEATHER"]
-                        ?.optJSONObject("hourly")
-                        ?.optJSONArray("time")
-                        ?.length() ?: 0
-
-                    val ecmwfHours = data["ECMWF_WEATHER"]
-                        ?.optJSONObject("hourly")
-                        ?.optJSONArray("time")
-                        ?.length() ?: 0
-
                     runOnUiThread {
-    statusView.text = "Forecast data received. Preparing wind table..."
+                        statusView.text =
+                            "Forecast data received for $lat°, $lon°"
 
-    showWindForecast(root, data)
+                        showWindForecast(root, data)
 
-    button.isEnabled = true
+                        button.isEnabled = true
                     }
 
                 } catch (e: Exception) {
@@ -158,114 +169,125 @@ class PointForecastActivity : AppCompatActivity() {
                         statusView.text =
                             "FORECAST DOWNLOAD FAILED\n\n" +
                             (e.message ?: "Please check your internet connection.")
+
                         button.isEnabled = true
                     }
                 }
             }.start()
         }
+    }
 
-
-        addSpace(root, 22)
-
-        addText(
-            root,
-            "5-DAY HOURLY MARINE FORECAST",
-            14f, cyan, true
+    private fun compassDirection(degrees: Double): String {
+        val directions = listOf(
+            "N", "NNE", "NE", "ENE",
+            "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW",
+            "W", "WNW", "NW", "NNW"
         )
 
+        val normalized = ((degrees % 360.0) + 360.0) % 360.0
+        val index = ((normalized + 11.25) / 22.5).toInt() % 16
+
+        return directions[index]
+    }
+
+    private fun showWindForecast(
+        root: LinearLayout,
+        data: Map<String, JSONObject>
+    ) {
+        val gfs = data["GFS_WEATHER"]?.optJSONObject("hourly")
+        val ecmwf = data["ECMWF_WEATHER"]?.optJSONObject("hourly")
+
+        val times = gfs?.optJSONArray("time")
+
+        val gfsSpeed = gfs?.optJSONArray("wind_speed_10m")
+        val gfsDirection = gfs?.optJSONArray("wind_direction_10m")
+        val gfsGust = gfs?.optJSONArray("wind_gusts_10m")
+
+        val ecmwfSpeed = ecmwf?.optJSONArray("wind_speed_10m")
+        val ecmwfDirection = ecmwf?.optJSONArray("wind_direction_10m")
+        val ecmwfGust = ecmwf?.optJSONArray("wind_gusts_10m")
+
+        fun value(array: JSONArray?, index: Int): String {
+            if (array == null ||
+                index >= array.length() ||
+                array.isNull(index)
+            ) {
+                return "N/A"
+            }
+
+            val number = array.optDouble(index, Double.NaN)
+
+            return if (number.isNaN()) "N/A"
+            else String.format(Locale.US, "%.1f", number)
+        }
+
+        fun windDir(array: JSONArray?, index: Int): String {
+            if (array == null ||
+                index >= array.length() ||
+                array.isNull(index)
+            ) {
+                return "N/A"
+            }
+
+            val degrees = array.optDouble(index, Double.NaN)
+
+            return if (degrees.isNaN()) {
+                "N/A"
+            } else {
+                "${degrees.toInt()}° ${compassDirection(degrees)}"
+            }
+        }
+
+        addSpace(root, 20)
+        addText(root, "WIND FORECAST — KNOTS", 20f, cyan, true)
         addSpace(root, 10)
 
-        addText(
-            root,
-            "Wind • Gust • Waves • Swell • Rain • Clouds • Sea State",
-            13f, Color.LTGRAY, false
-        )
-
-        setContentView(scroll)
-    }
-
-    
-private fun compassDirection(degrees: Double): String {
-    val directions = listOf(
-        "N", "NNE", "NE", "ENE",
-        "E", "ESE", "SE", "SSE",
-        "S", "SSW", "SW", "WSW",
-        "W", "WNW", "NW", "NNW"
-    )
-
-    val normalized = ((degrees % 360.0) + 360.0) % 360.0
-    val index = ((normalized + 11.25) / 22.5).toInt() % 16
-
-    return directions[index]
-}
-    private fun showWindForecast(
-    root: LinearLayout,
-    data: Map<String, org.json.JSONObject>
-) {
-    val gfs = data["GFS_WEATHER"]?.optJSONObject("hourly")
-    val ecmwf = data["ECMWF_WEATHER"]?.optJSONObject("hourly")
-
-    val times = gfs?.optJSONArray("time")
-    val gfsSpeed = gfs?.optJSONArray("wind_speed_10m")
-    val gfsDirection = gfs?.optJSONArray("wind_direction_10m")
-    val gfsGust = gfs?.optJSONArray("wind_gusts_10m")
-
-    val ecmwfSpeed = ecmwf?.optJSONArray("wind_speed_10m")
-    val ecmwfDirection = ecmwf?.optJSONArray("wind_direction_10m")
-    val ecmwfGust = ecmwf?.optJSONArray("wind_gusts_10m")
-
-    fun value(array: org.json.JSONArray?, index: Int): String {
-        if (array == null || index >= array.length() || array.isNull(index)) {
-            return "N/A"
-        }
-
-        val number = array.optDouble(index, Double.NaN)
-        return if (number.isNaN()) "N/A"
-        else String.format(java.util.Locale.US, "%.1f", number)
-    }
-
-    addSpace(root, 20)
-    addText(root, "WIND FORECAST — KNOTS", 20f, cyan, true)
-    addSpace(root, 10)
-
-    val output = StringBuilder()
-    output.append("TIME       GFS SPEED/DIR/GUST     ECMWF SPEED/DIR/GUST\n")
-    output.append("------------------------------------------------------------\n")
-
-    val count = times?.length() ?: 0
-
-    for (i in 0 until count) {
-        val time = times?.optString(i, "--") ?: "--"
-        val shortTime = time.replace("T", " ")
+        val output = StringBuilder()
 
         output.append(
-            String.format(
-                java.util.Locale.US,
-                "%-16s %-21s %-21s\n",
-                shortTime,
-                "${value(gfsSpeed, i)}/${value(gfsDirection, i)}/${value(gfsGust, i)}",
-                "${value(ecmwfSpeed, i)}/${value(ecmwfDirection, i)}/${value(ecmwfGust, i)}"
-            )
+            "TIME       GFS SPEED/DIR/GUST     ECMWF SPEED/DIR/GUST\n"
         )
-    }
 
-    val table = TextView(this).apply {
-        text = output.toString()
-        textSize = 11f
-        typeface = Typeface.MONOSPACE
-        setTextColor(Color.WHITE)
-        setPadding(12, 15, 12, 15)
-        background = GradientDrawable().apply {
-            setColor(Color.rgb(5, 38, 57))
-            cornerRadius = 12f
+        output.append(
+            "------------------------------------------------------------\n"
+        )
+
+        val count = times?.length() ?: 0
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+            val shortTime = time.replace("T", " ")
+
+            output.append(
+                String.format(
+                    Locale.US,
+                    "%-16s %-21s %-21s\n",
+                    shortTime,
+                    "${value(gfsSpeed, i)}/${windDir(gfsDirection, i)}/${value(gfsGust, i)}",
+                    "${value(ecmwfSpeed, i)}/${windDir(ecmwfDirection, i)}/${value(ecmwfGust, i)}"
+                )
+            )
         }
+
+        val table = TextView(this).apply {
+            text = output.toString()
+            textSize = 11f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.WHITE)
+            setPadding(12, 15, 12, 15)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(5, 38, 57))
+                cornerRadius = 12f
+            }
+        }
+
+        val horizontal = HorizontalScrollView(this)
+        horizontal.addView(table)
+        root.addView(horizontal)
     }
 
-    val horizontal = HorizontalScrollView(this)
-    horizontal.addView(table)
-    root.addView(horizontal)
-}
-private fun addModelCard(
+    private fun addModelCard(
         parent: LinearLayout,
         model: String,
         description: String
@@ -318,6 +340,7 @@ private fun addModelCard(
             gravity = Gravity.CENTER
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
+
         parent.addView(view)
     }
 
