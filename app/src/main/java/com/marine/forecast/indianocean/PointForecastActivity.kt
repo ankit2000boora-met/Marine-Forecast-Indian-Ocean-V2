@@ -182,8 +182,14 @@ class PointForecastActivity : AppCompatActivity() {
         return directions[index]
     }
 
-    private fun numberValue(array: JSONArray?, index: Int): String {
-        if (array == null || index >= array.length() || array.isNull(index)) {
+    private fun numberValue(
+        array: JSONArray?,
+        index: Int
+    ): String {
+        if (array == null ||
+            index >= array.length() ||
+            array.isNull(index)
+        ) {
             return "N/A"
         }
 
@@ -193,8 +199,14 @@ class PointForecastActivity : AppCompatActivity() {
         else String.format(Locale.US, "%.1f", number)
     }
 
-    private fun directionValue(array: JSONArray?, index: Int): String {
-        if (array == null || index >= array.length() || array.isNull(index)) {
+    private fun directionValue(
+        array: JSONArray?,
+        index: Int
+    ): String {
+        if (array == null ||
+            index >= array.length() ||
+            array.isNull(index)
+        ) {
             return "N/A"
         }
 
@@ -254,27 +266,35 @@ class PointForecastActivity : AppCompatActivity() {
         val ecmwfGust = ecmwf?.optJSONArray("wind_gusts_10m")
 
         val output = StringBuilder()
-        output.append("TIME       GFS SPEED/DIR/GUST       ECMWF SPEED/DIR/GUST\n")
-        output.append("---------------------------------------------------------------\n")
+
+        output.append(
+            "TIME       GFS SPEED/DIR/GUST       ECMWF SPEED/DIR/GUST\n"
+        )
+        output.append(
+            "---------------------------------------------------------------\n"
+        )
 
         val count = times?.length() ?: 0
 
         for (i in 0 until count) {
             val time = times?.optString(i, "--") ?: "--"
-            val shortTime = time.replace("T", " ")
 
             output.append(
                 String.format(
                     Locale.US,
                     "%-16s %-24s %-24s\n",
-                    shortTime,
+                    time.replace("T", " "),
                     "${numberValue(gfsSpeed, i)}/${directionValue(gfsDirection, i)}/${numberValue(gfsGust, i)}",
                     "${numberValue(ecmwfSpeed, i)}/${directionValue(ecmwfDirection, i)}/${numberValue(ecmwfGust, i)}"
                 )
             )
         }
 
-        addForecastTable(root, "WIND FORECAST — KNOTS", output.toString())
+        addForecastTable(
+            root,
+            "WIND FORECAST — KNOTS",
+            output.toString()
+        )
     }
 
     private fun showWaveForecast(
@@ -286,40 +306,84 @@ class PointForecastActivity : AppCompatActivity() {
 
         val times = gfs?.optJSONArray("time")
 
-        val gfsHeight = gfs?.optJSONArray("wave_height")
-        val gfsDirection = gfs?.optJSONArray("wave_direction")
-        val gfsPeriod = gfs?.optJSONArray("wave_period")
+        fun buildTable(
+            heading: String,
+            heightName: String,
+            directionName: String,
+            periodName: String
+        ) {
+            val gfsHeight = gfs?.optJSONArray(heightName)
+            val gfsDirection = gfs?.optJSONArray(directionName)
+            val gfsPeriod = gfs?.optJSONArray(periodName)
 
-        val ecmwfHeight = ecmwf?.optJSONArray("wave_height")
-        val ecmwfDirection = ecmwf?.optJSONArray("wave_direction")
-        val ecmwfPeriod = ecmwf?.optJSONArray("wave_period")
+            val ecmwfHeight = ecmwf?.optJSONArray(heightName)
+            val ecmwfDirection = ecmwf?.optJSONArray(directionName)
+            val ecmwfPeriod = ecmwf?.optJSONArray(periodName)
 
-        val output = StringBuilder()
-        output.append("TIME       GFS HEIGHT/DIR/PERIOD       ECMWF HEIGHT/DIR/PERIOD\n")
-        output.append("---------------------------------------------------------------------\n")
-
-        val count = times?.length() ?: 0
-
-        for (i in 0 until count) {
-            val time = times?.optString(i, "--") ?: "--"
-            val shortTime = time.replace("T", " ")
+            val output = StringBuilder()
 
             output.append(
-                String.format(
-                    Locale.US,
-                    "%-16s %-27s %-27s\n",
-                    shortTime,
-                    "${numberValue(gfsHeight, i)}/${directionValue(gfsDirection, i)}/${numberValue(gfsPeriod, i)}",
-                    "${numberValue(ecmwfHeight, i)}/${directionValue(ecmwfDirection, i)}/${numberValue(ecmwfPeriod, i)}"
-                )
+                "TIME       GFS HEIGHT/DIR/PERIOD       ECMWF HEIGHT/DIR/PERIOD\n"
             )
+            output.append(
+                "---------------------------------------------------------------------\n"
+            )
+
+            val count = times?.length() ?: 0
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                output.append(
+                    String.format(
+                        Locale.US,
+                        "%-16s %-27s %-27s\n",
+                        time.replace("T", " "),
+                        "${numberValue(gfsHeight, i)}/${directionValue(gfsDirection, i)}/${numberValue(gfsPeriod, i)}",
+                        "${numberValue(ecmwfHeight, i)}/${directionValue(ecmwfDirection, i)}/${numberValue(ecmwfPeriod, i)}"
+                    )
+                )
+            }
+
+            addForecastTable(root, heading, output.toString())
         }
 
-        addForecastTable(root, "SIGNIFICANT WAVE FORECAST", output.toString())
+        buildTable(
+            "SIGNIFICANT WAVE FORECAST",
+            "wave_height",
+            "wave_direction",
+            "wave_period"
+        )
+
+        buildTable(
+            "WIND WAVE FORECAST",
+            "wind_wave_height",
+            "wind_wave_direction",
+            "wind_wave_period"
+        )
+
+        buildTable(
+            "PRIMARY SWELL FORECAST",
+            "swell_wave_height",
+            "swell_wave_direction",
+            "swell_wave_period"
+        )
+
+        buildTable(
+            "SECONDARY SWELL FORECAST",
+            "secondary_swell_wave_height",
+            "secondary_swell_wave_direction",
+            "secondary_swell_wave_period"
+        )
+
+        addSpace(root, 8)
+
         addText(
             root,
-            "Height: metres  |  Direction: degrees + compass  |  Period: seconds",
-            11f, Color.LTGRAY, false
+            "Height: metres | Direction: degrees + compass | Period: seconds",
+            11f,
+            Color.LTGRAY,
+            false
         )
     }
 
@@ -341,6 +405,7 @@ class PointForecastActivity : AppCompatActivity() {
         addText(card, model, 17f, cyan, true)
         addSpace(card, 5)
         addText(card, description, 13f, Color.LTGRAY, false)
+
         parent.addView(card)
     }
 
@@ -373,13 +438,19 @@ class PointForecastActivity : AppCompatActivity() {
             textSize = size
             setTextColor(color)
             gravity = Gravity.CENTER
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+
+            if (bold) {
+                typeface = Typeface.DEFAULT_BOLD
+            }
         }
 
         parent.addView(view)
     }
 
-    private fun addSpace(parent: LinearLayout, height: Int) {
+    private fun addSpace(
+        parent: LinearLayout,
+        height: Int
+    ) {
         parent.addView(
             View(this),
             LinearLayout.LayoutParams(1, height)
