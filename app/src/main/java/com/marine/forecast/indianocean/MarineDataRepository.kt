@@ -68,7 +68,6 @@ class MarineDataRepository {
             "precipitation_probability",
             "visibility",
             "weather_code",
-            "thunderstorm_probability"
         ).joinToString(",")
 
         return "https://api.open-meteo.com/v1/forecast" +
