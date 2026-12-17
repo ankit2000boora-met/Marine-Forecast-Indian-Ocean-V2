@@ -103,7 +103,71 @@ class PointForecastActivity : AppCompatActivity() {
             }
         }
 
+        
+        val statusView = TextView(this).apply {
+            text = "Enter coordinates and generate your forecast."
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(10, 18, 10, 18)
+        }
+
         root.addView(button)
+        root.addView(statusView)
+
+        button.setOnClickListener {
+
+            val lat = latitude.text.toString().trim().toDoubleOrNull()
+            val lon = longitude.text.toString().trim().toDoubleOrNull()
+
+            if (lat == null || lon == null ||
+                lat !in -90.0..90.0 ||
+                lon !in -180.0..180.0
+            ) {
+                statusView.text = "Please enter valid latitude and longitude."
+                return@setOnClickListener
+            }
+
+            button.isEnabled = false
+            statusView.text = "Downloading live GFS and ECMWF data..."
+
+            Thread {
+                try {
+                    val data = MarineDataRepository().fetchAll(lat, lon)
+
+                    val gfsHours = data["GFS_WEATHER"]
+                        ?.optJSONObject("hourly")
+                        ?.optJSONArray("time")
+                        ?.length() ?: 0
+
+                    val ecmwfHours = data["ECMWF_WEATHER"]
+                        ?.optJSONObject("hourly")
+                        ?.optJSONArray("time")
+                        ?.length() ?: 0
+
+                    runOnUiThread {
+                        statusView.text =
+                            "DATA RECEIVED SUCCESSFULLY\n\n" +
+                            "Location: $lat°, $lon°\n\n" +
+                            "GFS weather: $gfsHours hourly records\n" +
+                            "ECMWF weather: $ecmwfHours hourly records\n" +
+                            "GFS waves: ${if (data.containsKey("GFS_WAVES")) "Received" else "Unavailable"}\n" +
+                            "ECMWF waves: ${if (data.containsKey("ECMWF_WAVES")) "Received" else "Unavailable"}\n\n" +
+                            "Next: displaying the detailed forecast."
+                        button.isEnabled = true
+                    }
+
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        statusView.text =
+                            "FORECAST DOWNLOAD FAILED\n\n" +
+                            (e.message ?: "Please check your internet connection.")
+                        button.isEnabled = true
+                    }
+                }
+            }.start()
+        }
+
 
         addSpace(root, 22)
 
