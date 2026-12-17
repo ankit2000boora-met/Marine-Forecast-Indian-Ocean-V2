@@ -143,7 +143,7 @@ class AreaForecastActivity : AppCompatActivity() {
     private fun addCoordinateCard(parent: LinearLayout, heading: String) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(17, 17, 17, 17)
+            setPadding(12, 17, 12, 17)
             background = GradientDrawable().apply {
                 setColor(Color.rgb(10, 57, 79))
                 cornerRadius = 18f
@@ -166,14 +166,14 @@ class AreaForecastActivity : AppCompatActivity() {
         fields.addView(
             latitude,
             LinearLayout.LayoutParams(0, 55, 1f).apply {
-                marginEnd = 8
+                marginEnd = 4
             }
         )
 
         fields.addView(
             longitude,
             LinearLayout.LayoutParams(0, 55, 1f).apply {
-                marginStart = 8
+                marginStart = 4
             }
         )
 
@@ -638,144 +638,9 @@ Directions use circular averaging.
                     )
                 }
 
-                
                 addForecastTable(
                     root,
                     "$model AREA ${wave.title}",
                     output.toString()
                 )
-            }
-
-            // HOURLY DOUGLAS SEA STATE
-            val seaStateOutput = StringBuilder()
-
-            seaStateOutput.append(
-                "TIME              WAVE HEIGHT AVG/RANGE(m)  SEA STATE\n"
-            )
-            seaStateOutput.append(
-                "---------------------------------------------------------------\n"
-            )
-
-            for (i in 0 until count) {
-                val time = times?.optString(i, "--") ?: "--"
-
-                val heights = getValues(
-                    samples,
-                    key,
-                    "wave_height",
-                    i
-                )
-
-                val meanHeight = average(heights)
-
-                seaStateOutput.append(
-                    String.format(
-                        Locale.US,
-                        "%-18s %-27s %s\n",
-                        time.replace("T", " "),
-                        rangeText(heights),
-                        seaState(meanHeight)
-                    )
-                )
-            }
-
-            addForecastTable(
-                root,
-                "$model AREA DOUGLAS SEA STATE",
-                seaStateOutput.toString()
-            )
-        }
-    }
-
-
-    private fun addText(
-        parent: LinearLayout,
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean
-    ) {
-        val textView = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
-        }
-
-        parent.addView(textView)
-    }
-
-    private fun addSpace(parent: LinearLayout, height: Int) {
-        val space = View(this)
-        parent.addView(
-            space,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                height
-            )
-        )
-    }
-
-    private fun addInfoCard(
-        parent: LinearLayout,
-        message: String
-    ) {
-        val card = TextView(this).apply {
-            text = message
-            textSize = 13f
-            setTextColor(white)
-            setPadding(16, 16, 16, 16)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(10, 57, 79))
-                cornerRadius = 14f
-                setStroke(1, cyan)
-            }
-        }
-
-        parent.addView(
-            card,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
-    }
-
-    private fun addForecastTable(
-        parent: LinearLayout,
-        heading: String,
-        tableData: String
-    ) {
-        addSpace(parent, 22)
-        addText(parent, heading, 17f, cyan, true)
-        addSpace(parent, 8)
-
-        val horizontalScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = true
-        }
-
-        val tableText = TextView(this).apply {
-            text = tableData
-            textSize = 11f
-            setTextColor(white)
-            typeface = Typeface.MONOSPACE
-            setPadding(14, 14, 14, 14)
-            setTextIsSelectable(true)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(4, 35, 53))
-                cornerRadius = 12f
-                setStroke(1, Color.rgb(0, 125, 150))
-            }
-        }
-
-        horizontalScroll.addView(tableText)
-
-        parent.addView(
-            horizontalScroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
-    }
-}
+       
