@@ -687,22 +687,6 @@ Directions use circular averaging.
         }
     }
 
-    private fun seaState(height: Double?): String {
-        if (height == null) return "N/A"
-
-        return when {
-            height < 0.1 -> "0 Calm"
-            height < 0.5 -> "1 Calm"
-            height < 1.25 -> "2 Smooth"
-            height < 2.5 -> "3 Slight"
-            height < 4.0 -> "4 Moderate"
-            height < 6.0 -> "5 Rough"
-            height < 9.0 -> "6 Very Rough"
-            height < 14.0 -> "7 High"
-            height < 20.0 -> "8 Very High"
-            else -> "9 Phenomenal"
-        }
-    }
 
     private fun addText(
         parent: LinearLayout,
