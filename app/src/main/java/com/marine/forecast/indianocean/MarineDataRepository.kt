@@ -100,10 +100,7 @@ class MarineDataRepository {
             "swell_wave_period",
             "secondary_swell_wave_height",
             "secondary_swell_wave_direction",
-            "secondary_swell_wave_period",
-            "tertiary_swell_wave_height",
-            "tertiary_swell_wave_direction",
-            "tertiary_swell_wave_period"
+            "secondary_swell_wave_period"
         ).joinToString(",")
 
         return "https://marine-api.open-meteo.com/v1/marine" +
