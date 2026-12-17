@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -25,6 +26,13 @@ class AreaForecastActivity : AppCompatActivity() {
     private lateinit var forecastContainer: LinearLayout
     private lateinit var statusView: TextView
     private lateinit var generateButton: TextView
+
+    private data class WaveType(
+        val title: String,
+        val height: String,
+        val direction: String,
+        val period: String
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,14 +55,9 @@ class AreaForecastActivity : AppCompatActivity() {
 
         addText(root, "🌊 AREA FORECAST", 25f, white, true)
         addSpace(root, 10)
-
-        addText(
-            root,
-            "INDIAN OCEAN MARINE WEATHER",
-            13f, cyan, true
-        )
-
+        addText(root, "INDIAN OCEAN MARINE WEATHER", 13f, cyan, true)
         addSpace(root, 25)
+
         addText(root, "Select Your Forecast Area", 21f, white, true)
         addSpace(root, 8)
 
@@ -73,18 +76,14 @@ class AreaForecastActivity : AppCompatActivity() {
         )
 
         addSpace(root, 22)
-
         coordinateFields.clear()
 
         addCoordinateCard(root, "NORTH-WEST (NW)")
         addSpace(root, 15)
-
         addCoordinateCard(root, "NORTH-EAST (NE)")
         addSpace(root, 15)
-
         addCoordinateCard(root, "SOUTH-EAST (SE)")
         addSpace(root, 15)
-
         addCoordinateCard(root, "SOUTH-WEST (SW)")
         addSpace(root, 25)
 
@@ -118,15 +117,9 @@ class AreaForecastActivity : AppCompatActivity() {
         }
 
         root.addView(statusView)
-
         addSpace(root, 15)
 
-        addText(
-            root,
-            "5-DAY HOURLY AREA FORECAST",
-            16f, cyan, true
-        )
-
+        addText(root, "5-DAY HOURLY AREA FORECAST", 16f, cyan, true)
         addSpace(root, 8)
 
         addText(
@@ -140,7 +133,6 @@ class AreaForecastActivity : AppCompatActivity() {
         }
 
         root.addView(forecastContainer)
-
         setContentView(scroll)
 
         generateButton.setOnClickListener {
@@ -148,10 +140,7 @@ class AreaForecastActivity : AppCompatActivity() {
         }
     }
 
-    private fun addCoordinateCard(
-        parent: LinearLayout,
-        heading: String
-    ) {
+    private fun addCoordinateCard(parent: LinearLayout, heading: String) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(17, 17, 17, 17)
@@ -190,12 +179,30 @@ class AreaForecastActivity : AppCompatActivity() {
 
         card.addView(fields)
         parent.addView(card)
-
         coordinateFields.add(Pair(latitude, longitude))
     }
 
-    private fun generateAreaForecast() {
+    private fun createInput(hintText: String): EditText {
+        return EditText(this).apply {
+            hint = hintText
+            textSize = 15f
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+            inputType =
+                InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                InputType.TYPE_NUMBER_FLAG_SIGNED
+            setSingleLine(true)
+            setPadding(12, 5, 12, 5)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(4, 35, 53))
+                cornerRadius = 10f
+                setStroke(1, Color.GRAY)
+            }
+        }
+    }
 
+    private fun generateAreaForecast() {
         val coordinates = coordinateFields.map { pair ->
             val lat = pair.first.text.toString().trim().toDoubleOrNull()
             val lon = pair.second.text.toString().trim().toDoubleOrNull()
@@ -240,6 +247,8 @@ class AreaForecastActivity : AppCompatActivity() {
 
         forecastContainer.removeAllViews()
         generateButton.isEnabled = false
+        generateButton.alpha = 0.5f
+
         statusView.text =
             "Downloading live forecasts from 5 area locations...\nPlease wait."
 
@@ -275,11 +284,12 @@ class AreaForecastActivity : AppCompatActivity() {
                             centre.second
                         )
 
-                    showAreaSummary(forecastContainer, results)
+                    showAreaSummary(forecastContainer)
                     showAreaWeather(forecastContainer, results)
                     showAreaMarine(forecastContainer, results)
 
                     generateButton.isEnabled = true
+                    generateButton.alpha = 1f
                 }
 
             } catch (e: Exception) {
@@ -290,6 +300,7 @@ class AreaForecastActivity : AppCompatActivity() {
                         ?: "Check internet connection.")
 
                     generateButton.isEnabled = true
+                    generateButton.alpha = 1f
                 }
             }
         }.start()
@@ -313,7 +324,6 @@ class AreaForecastActivity : AppCompatActivity() {
         variable: String,
         index: Int
     ): List<Double> {
-
         val result = mutableListOf<Double>()
 
         for (array in getArray(samples, dataKey, variable)) {
@@ -322,10 +332,7 @@ class AreaForecastActivity : AppCompatActivity() {
                 !array.isNull(index)
             ) {
                 val value = array.optDouble(index, Double.NaN)
-
-                if (value.isFinite()) {
-                    result.add(value)
-                }
+                if (value.isFinite()) result.add(value)
             }
         }
 
@@ -339,16 +346,12 @@ class AreaForecastActivity : AppCompatActivity() {
     private fun rangeText(values: List<Double>): String {
         if (values.isEmpty()) return "N/A"
 
-        val avg = values.average()
-        val minimum = values.minOrNull()!!
-        val maximum = values.maxOrNull()!!
-
         return String.format(
             Locale.US,
             "%.1f [%.1f-%.1f]",
-            avg,
-            minimum,
-            maximum
+            values.average(),
+            values.minOrNull()!!,
+            values.maxOrNull()!!
         )
     }
 
@@ -392,9 +395,7 @@ class AreaForecastActivity : AppCompatActivity() {
 
     private fun visibilityText(values: List<Double>): String {
         if (values.isEmpty()) return "N/A"
-
-        val km = values.map { it / 1000.0 }
-        return rangeText(km)
+        return rangeText(values.map { it / 1000.0 })
     }
 
     private fun seaState(height: Double?): String {
@@ -413,10 +414,7 @@ class AreaForecastActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAreaSummary(
-        root: LinearLayout,
-        samples: List<Map<String, JSONObject>>
-    ) {
+    private fun showAreaSummary(root: LinearLayout) {
         addSpace(root, 22)
         addText(root, "AREA SAMPLING INFORMATION", 19f, cyan, true)
         addSpace(root, 10)
@@ -429,8 +427,9 @@ Sampling method: 5 locations
 4. South-West corner
 5. Geographical centre
 
-Area values are calculated from available sample data.
+Area values use available sample data.
 Average and minimum-maximum ranges are shown.
+Directions use circular averaging.
 """.trimIndent()
 
         addInfoCard(root, details)
@@ -448,10 +447,9 @@ Average and minimum-maximum ranges are shown.
         val count = times?.length() ?: 0
 
         for (model in listOf("GFS", "ECMWF")) {
-
             val key = "${model}_WEATHER"
-            val output = StringBuilder()
 
+            val output = StringBuilder()
             output.append(
                 "TIME              WIND AVG/RANGE(kn)  WIND DIR   GUST AVG/RANGE\n"
             )
@@ -461,18 +459,9 @@ Average and minimum-maximum ranges are shown.
 
             for (i in 0 until count) {
                 val time = times?.optString(i, "--") ?: "--"
-
-                val wind = getValues(
-                    samples, key, "wind_speed_10m", i
-                )
-
-                val direction = getValues(
-                    samples, key, "wind_direction_10m", i
-                )
-
-                val gust = getValues(
-                    samples, key, "wind_gusts_10m", i
-                )
+                val wind = getValues(samples, key, "wind_speed_10m", i)
+                val direction = getValues(samples, key, "wind_direction_10m", i)
+                val gust = getValues(samples, key, "wind_gusts_10m", i)
 
                 output.append(
                     String.format(
@@ -486,14 +475,9 @@ Average and minimum-maximum ranges are shown.
                 )
             }
 
-            addForecastTable(
-                root,
-                "$model AREA WIND FORECAST",
-                output.toString()
-            )
+            addForecastTable(root, "$model AREA WIND FORECAST", output.toString())
 
             val rainOutput = StringBuilder()
-
             rainOutput.append(
                 "TIME              RAIN(mm) AVG/RANGE  PROBABILITY AVG/RANGE(%)\n"
             )
@@ -503,14 +487,9 @@ Average and minimum-maximum ranges are shown.
 
             for (i in 0 until count) {
                 val time = times?.optString(i, "--") ?: "--"
-
-                val rain = getValues(
-                    samples, key, "rain", i
-                )
-
-                val probability = getValues(
-                    samples, key, "precipitation_probability", i
-                )
+                val rain = getValues(samples, key, "rain", i)
+                val probability =
+                    getValues(samples, key, "precipitation_probability", i)
 
                 rainOutput.append(
                     String.format(
@@ -523,14 +502,9 @@ Average and minimum-maximum ranges are shown.
                 )
             }
 
-            addForecastTable(
-                root,
-                "$model AREA RAINFALL",
-                rainOutput.toString()
-            )
+            addForecastTable(root, "$model AREA RAINFALL", rainOutput.toString())
 
             val cloudOutput = StringBuilder()
-
             cloudOutput.append(
                 "TIME              TOTAL       LOW         MID         HIGH\n"
             )
@@ -540,22 +514,10 @@ Average and minimum-maximum ranges are shown.
 
             for (i in 0 until count) {
                 val time = times?.optString(i, "--") ?: "--"
-
-                val total = getValues(
-                    samples, key, "cloud_cover", i
-                )
-
-                val low = getValues(
-                    samples, key, "cloud_cover_low", i
-                )
-
-                val mid = getValues(
-                    samples, key, "cloud_cover_mid", i
-                )
-
-                val high = getValues(
-                    samples, key, "cloud_cover_high", i
-                )
+                val total = getValues(samples, key, "cloud_cover", i)
+                val low = getValues(samples, key, "cloud_cover_low", i)
+                val mid = getValues(samples, key, "cloud_cover_mid", i)
+                val high = getValues(samples, key, "cloud_cover_high", i)
 
                 cloudOutput.append(
                     String.format(
@@ -577,7 +539,6 @@ Average and minimum-maximum ranges are shown.
             )
 
             val visibilityOutput = StringBuilder()
-
             visibilityOutput.append(
                 "TIME              VISIBILITY AVG/RANGE (km)\n"
             )
@@ -587,10 +548,7 @@ Average and minimum-maximum ranges are shown.
 
             for (i in 0 until count) {
                 val time = times?.optString(i, "--") ?: "--"
-
-                val visibility = getValues(
-                    samples, key, "visibility", i
-                )
+                val visibility = getValues(samples, key, "visibility", i)
 
                 visibilityOutput.append(
                     String.format(
@@ -622,34 +580,36 @@ Average and minimum-maximum ranges are shown.
         val count = times?.length() ?: 0
 
         val waveTypes = listOf(
-            Triple(
+            WaveType(
                 "SIGNIFICANT WAVE",
                 "wave_height",
-                "wave_direction"
-            ) to "wave_period",
-            Triple(
+                "wave_direction",
+                "wave_period"
+            ),
+            WaveType(
                 "WIND WAVE",
                 "wind_wave_height",
-                "wind_wave_direction"
-            ) to "wind_wave_period",
-            Triple(
+                "wind_wave_direction",
+                "wind_wave_period"
+            ),
+            WaveType(
                 "PRIMARY SWELL",
                 "swell_wave_height",
-                "swell_wave_direction"
-            ) to "swell_wave_period",
-            Triple(
+                "swell_wave_direction",
+                "swell_wave_period"
+            ),
+            WaveType(
                 "SECONDARY SWELL",
                 "secondary_swell_wave_height",
-                "secondary_swell_wave_direction"
-            ) to "secondary_swell_wave_period"
+                "secondary_swell_wave_direction",
+                "secondary_swell_wave_period"
+            )
         )
 
         for (model in listOf("GFS", "ECMWF")) {
-
             val key = "${model}_WAVES"
 
-            for ((description, heightName, directionName, periodName) in waveTypes) {
-
+            for (wave in waveTypes) {
                 val output = StringBuilder()
 
                 output.append(
@@ -662,17 +622,9 @@ Average and minimum-maximum ranges are shown.
                 for (i in 0 until count) {
                     val time = times?.optString(i, "--") ?: "--"
 
-                    val height = getValues(
-                        samples, key, heightName, i
-                    )
-
-                    val direction = getValues(
-                        samples, key, directionName, i
-                    )
-
-                    val period = getValues(
-                        samples, key, periodName, i
-                    )
+                    val height = getValues(samples, key, wave.height, i)
+                    val direction = getValues(samples, key, wave.direction, i)
+                    val period = getValues(samples, key, wave.period, i)
 
                     output.append(
                         String.format(
@@ -688,9 +640,7 @@ Average and minimum-maximum ranges are shown.
 
                 addForecastTable(
                     root,
-                    "$model AREA $description",
+                    "$model AREA ${wave.title}",
                     output.toString()
                 )
-            }
-
-            val stateOutput = StringBu
+       
