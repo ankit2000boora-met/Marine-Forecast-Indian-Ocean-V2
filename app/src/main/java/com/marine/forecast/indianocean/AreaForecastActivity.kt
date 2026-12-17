@@ -638,12 +638,69 @@ Directions use circular averaging.
                     )
                 }
 
+                
                 addForecastTable(
                     root,
                     "$model AREA ${wave.title}",
                     output.toString()
                 )
-                            }
+            }
+
+            // HOURLY DOUGLAS SEA STATE
+            val seaStateOutput = StringBuilder()
+
+            seaStateOutput.append(
+                "TIME              WAVE HEIGHT AVG/RANGE(m)  SEA STATE\n"
+            )
+            seaStateOutput.append(
+                "---------------------------------------------------------------\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val heights = getValues(
+                    samples,
+                    key,
+                    "wave_height",
+                    i
+                )
+
+                val meanHeight = average(heights)
+
+                seaStateOutput.append(
+                    String.format(
+                        Locale.US,
+                        "%-18s %-27s %s\n",
+                        time.replace("T", " "),
+                        rangeText(heights),
+                        seaState(meanHeight)
+                    )
+                )
+            }
+
+            addForecastTable(
+                root,
+                "$model AREA DOUGLAS SEA STATE",
+                seaStateOutput.toString()
+            )
+        }
+    }
+
+    private fun seaState(height: Double?): String {
+        if (height == null) return "N/A"
+
+        return when {
+            height < 0.1 -> "0 Calm"
+            height < 0.5 -> "1 Calm"
+            height < 1.25 -> "2 Smooth"
+            height < 2.5 -> "3 Slight"
+            height < 4.0 -> "4 Moderate"
+            height < 6.0 -> "5 Rough"
+            height < 9.0 -> "6 Very Rough"
+            height < 14.0 -> "7 High"
+            height < 20.0 -> "8 Very High"
+            else -> "9 Phenomenal"
         }
     }
 
@@ -654,14 +711,14 @@ Directions use circular averaging.
         color: Int,
         bold: Boolean
     ) {
-        val text = TextView(this).apply {
-            this.text = value
+        val textView = TextView(this).apply {
+            text = value
             textSize = size
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
-            setPadding(2, 5, 2, 5)
         }
-        parent.addView(text)
+
+        parent.addView(textView)
     }
 
     private fun addSpace(parent: LinearLayout, height: Int) {
@@ -691,7 +748,13 @@ Directions use circular averaging.
             }
         }
 
-        parent.addView(card)
+        parent.addView(
+            card,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
     }
 
     private fun addForecastTable(
@@ -699,27 +762,30 @@ Directions use circular averaging.
         heading: String,
         tableData: String
     ) {
-        addSpace(parent, 18)
-        addText(parent, heading, 16f, cyan, true)
-        addSpace(parent, 6)
+        addSpace(parent, 22)
+        addText(parent, heading, 17f, cyan, true)
+        addSpace(parent, 8)
 
-        val horizontalScroll = HorizontalScrollView(this)
+        val horizontalScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+        }
 
-        val table = TextView(this).apply {
+        val tableText = TextView(this).apply {
             text = tableData
             textSize = 11f
             setTextColor(white)
             typeface = Typeface.MONOSPACE
-            setPadding(12, 12, 12, 12)
+            setPadding(14, 14, 14, 14)
             setTextIsSelectable(true)
             background = GradientDrawable().apply {
-                setColor(Color.rgb(3, 32, 49))
+                setColor(Color.rgb(4, 35, 53))
                 cornerRadius = 12f
-                setStroke(1, Color.rgb(35, 110, 130))
+                setStroke(1, Color.rgb(0, 125, 150))
             }
         }
 
-        horizontalScroll.addView(table)
+        horizontalScroll.addView(tableText)
+
         parent.addView(
             horizontalScroll,
             LinearLayout.LayoutParams(
@@ -729,4 +795,3 @@ Directions use circular averaging.
         )
     }
 }
-       
