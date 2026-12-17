@@ -148,7 +148,8 @@ class MainActivity : AppCompatActivity() {
             elevation = 8f
             isClickable = true
             isFocusable = true
-            setOnClickListener {
+            
+setOnClickListener {
     if (mode == "AREA") {
         startActivity(
             android.content.Intent(
@@ -163,6 +164,7 @@ class MainActivity : AppCompatActivity() {
             Toast.LENGTH_SHORT
         ).show()
     }
+}
             }
 
         val heading = TextView(this).apply {
