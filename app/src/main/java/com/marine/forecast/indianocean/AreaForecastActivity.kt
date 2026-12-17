@@ -9,12 +9,22 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executors
 
 class AreaForecastActivity : AppCompatActivity() {
 
     private val navy = Color.rgb(4, 23, 42)
     private val cyan = Color.rgb(0, 210, 225)
     private val white = Color.WHITE
+
+    private val coordinateFields = mutableListOf<Pair<EditText, EditText>>()
+
+    private lateinit var forecastContainer: LinearLayout
+    private lateinit var statusView: TextView
+    private lateinit var generateButton: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +45,7 @@ class AreaForecastActivity : AppCompatActivity() {
 
         scroll.addView(root)
 
-        addText(root, "🌊  AREA FORECAST", 25f, white, true)
+        addText(root, "🌊 AREA FORECAST", 25f, white, true)
         addSpace(root, 10)
 
         addText(
@@ -45,7 +55,6 @@ class AreaForecastActivity : AppCompatActivity() {
         )
 
         addSpace(root, 25)
-
         addText(root, "Select Your Forecast Area", 21f, white, true)
         addSpace(root, 8)
 
@@ -55,7 +64,17 @@ class AreaForecastActivity : AppCompatActivity() {
             14f, Color.LTGRAY, false
         )
 
+        addSpace(root, 10)
+
+        addText(
+            root,
+            "NW = top left | NE = top right\nSW = bottom left | SE = bottom right",
+            12f, cyan, false
+        )
+
         addSpace(root, 22)
+
+        coordinateFields.clear()
 
         addCoordinateCard(root, "NORTH-WEST (NW)")
         addSpace(root, 15)
@@ -69,7 +88,7 @@ class AreaForecastActivity : AppCompatActivity() {
         addCoordinateCard(root, "SOUTH-WEST (SW)")
         addSpace(root, 25)
 
-        val button = TextView(this).apply {
+        generateButton = TextView(this).apply {
             text = "GENERATE AREA FORECAST  →"
             textSize = 17f
             gravity = Gravity.CENTER
@@ -83,30 +102,50 @@ class AreaForecastActivity : AppCompatActivity() {
         }
 
         root.addView(
-            button,
+            generateButton,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
 
-        addSpace(root, 20)
+        statusView = TextView(this).apply {
+            text = "Enter four coordinates to begin."
+            textSize = 14f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(10, 18, 10, 18)
+        }
+
+        root.addView(statusView)
+
+        addSpace(root, 15)
 
         addText(
             root,
-            "FORECAST PERIOD: 5 DAYS • HOURLY",
-            13f, cyan, true
+            "5-DAY HOURLY AREA FORECAST",
+            16f, cyan, true
         )
 
-        addSpace(root, 10)
+        addSpace(root, 8)
 
         addText(
             root,
-            "Wind • Waves • Swell • Rain • Clouds • Sea State",
-            13f, Color.LTGRAY, false
+            "GFS • ECMWF • Wind • Waves • Swell • Rain • Clouds • Visibility • Sea State",
+            12f, Color.LTGRAY, false
         )
+
+        forecastContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        root.addView(forecastContainer)
 
         setContentView(scroll)
+
+        generateButton.setOnClickListener {
+            generateAreaForecast()
+        }
     }
 
     private fun addCoordinateCard(
@@ -124,14 +163,7 @@ class AreaForecastActivity : AppCompatActivity() {
             elevation = 5f
         }
 
-        val title = TextView(this).apply {
-            text = heading
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(cyan)
-        }
-
-        card.addView(title)
+        addText(card, heading, 16f, cyan, true)
         addSpace(card, 12)
 
         val fields = LinearLayout(this).apply {
@@ -157,54 +189,508 @@ class AreaForecastActivity : AppCompatActivity() {
         )
 
         card.addView(fields)
+        parent.addView(card)
 
-        parent.addView(
-            card,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
+        coordinateFields.add(Pair(latitude, longitude))
     }
 
-    private fun createInput(hintText: String): EditText {
-        return EditText(this).apply {
-            hint = hintText
-            textSize = 14f
-            setTextColor(white)
-            setHintTextColor(Color.LTGRAY)
-            setSingleLine(true)
-            inputType = 8194
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(5, 38, 57))
-                cornerRadius = 10f
-                setStroke(1, Color.rgb(75, 145, 165))
+    private fun generateAreaForecast() {
+
+        val coordinates = coordinateFields.map { pair ->
+            val lat = pair.first.text.toString().trim().toDoubleOrNull()
+            val lon = pair.second.text.toString().trim().toDoubleOrNull()
+
+            if (lat == null || lon == null ||
+                lat !in -90.0..90.0 ||
+                lon !in -180.0..180.0
+            ) {
+                null
+            } else {
+                Pair(lat, lon)
             }
         }
-    }
 
-    private fun addText(
-        parent: LinearLayout,
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean
-    ) {
-        val view = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+        if (coordinates.any { it == null }) {
+            statusView.text =
+                "Please enter valid latitude and longitude in all four corners."
+            return
         }
-        parent.addView(view)
+
+        val nw = coordinates[0]!!
+        val ne = coordinates[1]!!
+        val se = coordinates[2]!!
+        val sw = coordinates[3]!!
+
+        if (nw.first <= sw.first ||
+            ne.first <= se.first ||
+            nw.second >= ne.second ||
+            sw.second >= se.second
+        ) {
+            statusView.text =
+                "Invalid area boundary.\nCheck NW, NE, SE and SW coordinate positions."
+            return
+        }
+
+        val centre = Pair(
+            (nw.first + ne.first + se.first + sw.first) / 4.0,
+            (nw.second + ne.second + se.second + sw.second) / 4.0
+        )
+
+        val samplePoints = listOf(nw, ne, se, sw, centre)
+
+        forecastContainer.removeAllViews()
+        generateButton.isEnabled = false
+        statusView.text =
+            "Downloading live forecasts from 5 area locations...\nPlease wait."
+
+        Thread {
+            try {
+                val executor = Executors.newFixedThreadPool(5)
+
+                val results = try {
+                    val futures = samplePoints.map { point ->
+                        executor.submit<Map<String, JSONObject>> {
+                            MarineDataRepository().fetchAll(
+                                point.first,
+                                point.second
+                            )
+                        }
+                    }
+
+                    futures.map { it.get() }
+                } finally {
+                    executor.shutdownNow()
+                }
+
+                runOnUiThread {
+                    forecastContainer.removeAllViews()
+
+                    statusView.text =
+                        "AREA FORECAST RECEIVED SUCCESSFULLY\n" +
+                        "5 sampling locations • Centre: " +
+                        String.format(
+                            Locale.US,
+                            "%.3f°, %.3f°",
+                            centre.first,
+                            centre.second
+                        )
+
+                    showAreaSummary(forecastContainer, results)
+                    showAreaWeather(forecastContainer, results)
+                    showAreaMarine(forecastContainer, results)
+
+                    generateButton.isEnabled = true
+                }
+
+            } catch (e: Exception) {
+                runOnUiThread {
+                    statusView.text =
+                        "AREA FORECAST DOWNLOAD FAILED\n\n" +
+                        (e.cause?.message ?: e.message
+                        ?: "Check internet connection.")
+
+                    generateButton.isEnabled = true
+                }
+            }
+        }.start()
     }
 
-    private fun addSpace(parent: LinearLayout, height: Int) {
-        parent.addView(
-            View(this),
-            LinearLayout.LayoutParams(1, height)
+    private fun getArray(
+        samples: List<Map<String, JSONObject>>,
+        dataKey: String,
+        variable: String
+    ): List<JSONArray?> {
+        return samples.map { sample ->
+            sample[dataKey]
+                ?.optJSONObject("hourly")
+                ?.optJSONArray(variable)
+        }
+    }
+
+    private fun getValues(
+        samples: List<Map<String, JSONObject>>,
+        dataKey: String,
+        variable: String,
+        index: Int
+    ): List<Double> {
+
+        val result = mutableListOf<Double>()
+
+        for (array in getArray(samples, dataKey, variable)) {
+            if (array != null &&
+                index < array.length() &&
+                !array.isNull(index)
+            ) {
+                val value = array.optDouble(index, Double.NaN)
+
+                if (value.isFinite()) {
+                    result.add(value)
+                }
+            }
+        }
+
+        return result
+    }
+
+    private fun average(values: List<Double>): Double? {
+        return if (values.isEmpty()) null else values.average()
+    }
+
+    private fun rangeText(values: List<Double>): String {
+        if (values.isEmpty()) return "N/A"
+
+        val avg = values.average()
+        val minimum = values.minOrNull()!!
+        val maximum = values.maxOrNull()!!
+
+        return String.format(
+            Locale.US,
+            "%.1f [%.1f-%.1f]",
+            avg,
+            minimum,
+            maximum
         )
     }
-}
+
+    private fun directionMean(values: List<Double>): String {
+        if (values.isEmpty()) return "N/A"
+
+        var x = 0.0
+        var y = 0.0
+
+        for (angle in values) {
+            val radians = Math.toRadians(angle)
+            x += kotlin.math.cos(radians)
+            y += kotlin.math.sin(radians)
+        }
+
+        if (kotlin.math.abs(x) < 0.000001 &&
+            kotlin.math.abs(y) < 0.000001
+        ) {
+            return "Variable"
+        }
+
+        val degrees =
+            (Math.toDegrees(kotlin.math.atan2(y, x)) + 360.0) % 360.0
+
+        val directions = listOf(
+            "N", "NNE", "NE", "ENE",
+            "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW",
+            "W", "WNW", "NW", "NNW"
+        )
+
+        val index = ((degrees + 11.25) / 22.5).toInt() % 16
+
+        return String.format(
+            Locale.US,
+            "%.0f° %s",
+            degrees,
+            directions[index]
+        )
+    }
+
+    private fun visibilityText(values: List<Double>): String {
+        if (values.isEmpty()) return "N/A"
+
+        val km = values.map { it / 1000.0 }
+        return rangeText(km)
+    }
+
+    private fun seaState(height: Double?): String {
+        if (height == null) return "N/A"
+
+        return when {
+            height < 0.1 -> "0 Calm"
+            height < 0.5 -> "2 Smooth"
+            height < 1.25 -> "3 Slight"
+            height < 2.5 -> "4 Moderate"
+            height < 4.0 -> "5 Rough"
+            height < 6.0 -> "6 Very Rough"
+            height < 9.0 -> "7 High"
+            height < 14.0 -> "8 Very High"
+            else -> "9 Phenomenal"
+        }
+    }
+
+    private fun showAreaSummary(
+        root: LinearLayout,
+        samples: List<Map<String, JSONObject>>
+    ) {
+        addSpace(root, 22)
+        addText(root, "AREA SAMPLING INFORMATION", 19f, cyan, true)
+        addSpace(root, 10)
+
+        val details = """
+Sampling method: 5 locations
+1. North-West corner
+2. North-East corner
+3. South-East corner
+4. South-West corner
+5. Geographical centre
+
+Area values are calculated from available sample data.
+Average and minimum-maximum ranges are shown.
+""".trimIndent()
+
+        addInfoCard(root, details)
+    }
+
+    private fun showAreaWeather(
+        root: LinearLayout,
+        samples: List<Map<String, JSONObject>>
+    ) {
+        val times = samples.firstOrNull()
+            ?.get("GFS_WEATHER")
+            ?.optJSONObject("hourly")
+            ?.optJSONArray("time")
+
+        val count = times?.length() ?: 0
+
+        for (model in listOf("GFS", "ECMWF")) {
+
+            val key = "${model}_WEATHER"
+            val output = StringBuilder()
+
+            output.append(
+                "TIME              WIND AVG/RANGE(kn)  WIND DIR   GUST AVG/RANGE\n"
+            )
+            output.append(
+                "--------------------------------------------------------------------------\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val wind = getValues(
+                    samples, key, "wind_speed_10m", i
+                )
+
+                val direction = getValues(
+                    samples, key, "wind_direction_10m", i
+                )
+
+                val gust = getValues(
+                    samples, key, "wind_gusts_10m", i
+                )
+
+                output.append(
+                    String.format(
+                        Locale.US,
+                        "%-18s %-19s %-10s %s\n",
+                        time.replace("T", " "),
+                        rangeText(wind),
+                        directionMean(direction),
+                        rangeText(gust)
+                    )
+                )
+            }
+
+            addForecastTable(
+                root,
+                "$model AREA WIND FORECAST",
+                output.toString()
+            )
+
+            val rainOutput = StringBuilder()
+
+            rainOutput.append(
+                "TIME              RAIN(mm) AVG/RANGE  PROBABILITY AVG/RANGE(%)\n"
+            )
+            rainOutput.append(
+                "-------------------------------------------------------------------\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val rain = getValues(
+                    samples, key, "rain", i
+                )
+
+                val probability = getValues(
+                    samples, key, "precipitation_probability", i
+                )
+
+                rainOutput.append(
+                    String.format(
+                        Locale.US,
+                        "%-18s %-20s %s\n",
+                        time.replace("T", " "),
+                        rangeText(rain),
+                        rangeText(probability)
+                    )
+                )
+            }
+
+            addForecastTable(
+                root,
+                "$model AREA RAINFALL",
+                rainOutput.toString()
+            )
+
+            val cloudOutput = StringBuilder()
+
+            cloudOutput.append(
+                "TIME              TOTAL       LOW         MID         HIGH\n"
+            )
+            cloudOutput.append(
+                "----------------------------------------------------------------\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val total = getValues(
+                    samples, key, "cloud_cover", i
+                )
+
+                val low = getValues(
+                    samples, key, "cloud_cover_low", i
+                )
+
+                val mid = getValues(
+                    samples, key, "cloud_cover_mid", i
+                )
+
+                val high = getValues(
+                    samples, key, "cloud_cover_high", i
+                )
+
+                cloudOutput.append(
+                    String.format(
+                        Locale.US,
+                        "%-18s %-11s %-11s %-11s %s\n",
+                        time.replace("T", " "),
+                        rangeText(total),
+                        rangeText(low),
+                        rangeText(mid),
+                        rangeText(high)
+                    )
+                )
+            }
+
+            addForecastTable(
+                root,
+                "$model AREA CLOUD COVER (%)",
+                cloudOutput.toString()
+            )
+
+            val visibilityOutput = StringBuilder()
+
+            visibilityOutput.append(
+                "TIME              VISIBILITY AVG/RANGE (km)\n"
+            )
+            visibilityOutput.append(
+                "------------------------------------------------\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val visibility = getValues(
+                    samples, key, "visibility", i
+                )
+
+                visibilityOutput.append(
+                    String.format(
+                        Locale.US,
+                        "%-18s %s\n",
+                        time.replace("T", " "),
+                        visibilityText(visibility)
+                    )
+                )
+            }
+
+            addForecastTable(
+                root,
+                "$model AREA VISIBILITY",
+                visibilityOutput.toString()
+            )
+        }
+    }
+
+    private fun showAreaMarine(
+        root: LinearLayout,
+        samples: List<Map<String, JSONObject>>
+    ) {
+        val times = samples.firstOrNull()
+            ?.get("GFS_WAVES")
+            ?.optJSONObject("hourly")
+            ?.optJSONArray("time")
+
+        val count = times?.length() ?: 0
+
+        val waveTypes = listOf(
+            Triple(
+                "SIGNIFICANT WAVE",
+                "wave_height",
+                "wave_direction"
+            ) to "wave_period",
+            Triple(
+                "WIND WAVE",
+                "wind_wave_height",
+                "wind_wave_direction"
+            ) to "wind_wave_period",
+            Triple(
+                "PRIMARY SWELL",
+                "swell_wave_height",
+                "swell_wave_direction"
+            ) to "swell_wave_period",
+            Triple(
+                "SECONDARY SWELL",
+                "secondary_swell_wave_height",
+                "secondary_swell_wave_direction"
+            ) to "secondary_swell_wave_period"
+        )
+
+        for (model in listOf("GFS", "ECMWF")) {
+
+            val key = "${model}_WAVES"
+
+            for ((description, heightName, directionName, periodName) in waveTypes) {
+
+                val output = StringBuilder()
+
+                output.append(
+                    "TIME              HEIGHT AVG/RANGE(m)  DIRECTION   PERIOD AVG/RANGE(s)\n"
+                )
+                output.append(
+                    "-------------------------------------------------------------------------------\n"
+                )
+
+                for (i in 0 until count) {
+                    val time = times?.optString(i, "--") ?: "--"
+
+                    val height = getValues(
+                        samples, key, heightName, i
+                    )
+
+                    val direction = getValues(
+                        samples, key, directionName, i
+                    )
+
+                    val period = getValues(
+                        samples, key, periodName, i
+                    )
+
+                    output.append(
+                        String.format(
+                            Locale.US,
+                            "%-18s %-20s %-11s %s\n",
+                            time.replace("T", " "),
+                            rangeText(height),
+                            directionMean(direction),
+                            rangeText(period)
+                        )
+                    )
+                }
+
+                addForecastTable(
+                    root,
+                    "$model AREA $description",
+                    output.toString()
+                )
+            }
+
+            val stateOutput = StringBu
