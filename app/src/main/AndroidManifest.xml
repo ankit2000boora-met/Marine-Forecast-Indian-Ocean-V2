@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Marine Forecast"
+        android:label="समुद्री मौसम पूर्वानुमान"
         android:theme="@style/AppTheme">
 
         <activity
