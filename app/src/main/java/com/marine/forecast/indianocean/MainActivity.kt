@@ -149,18 +149,21 @@ class MainActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                val message = if (mode == "AREA") {
-                    "AREA FORECAST interface is coming next."
-                } else {
-                    "SINGLE POINT FORECAST interface is coming next."
-                }
-                Toast.makeText(
-                    this@MainActivity,
-                    message,
-                    Toast.LENGTH_SHORT
-                ).show()
+    if (mode == "AREA") {
+        startActivity(
+            android.content.Intent(
+                this@MainActivity,
+                AreaForecastActivity::class.java
+            )
+        )
+    } else {
+        Toast.makeText(
+            this@MainActivity,
+            "Single Point Forecast is coming next.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
             }
-        }
 
         val heading = TextView(this).apply {
             text = title
