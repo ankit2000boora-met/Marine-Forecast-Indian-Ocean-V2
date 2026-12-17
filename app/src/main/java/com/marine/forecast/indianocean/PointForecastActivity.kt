@@ -185,7 +185,20 @@ class PointForecastActivity : AppCompatActivity() {
     }
 
     
-private fun showWindForecast(
+private fun compassDirection(degrees: Double): String {
+    val directions = listOf(
+        "N", "NNE", "NE", "ENE",
+        "E", "ESE", "SE", "SSE",
+        "S", "SSW", "SW", "WSW",
+        "W", "WNW", "NW", "NNW"
+    )
+
+    val normalized = ((degrees % 360.0) + 360.0) % 360.0
+    val index = ((normalized + 11.25) / 22.5).toInt() % 16
+
+    return directions[index]
+}
+    private fun showWindForecast(
     root: LinearLayout,
     data: Map<String, org.json.JSONObject>
 ) {
