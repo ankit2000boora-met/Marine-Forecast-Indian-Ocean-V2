@@ -559,32 +559,96 @@ Directions use circular averaging.
             val visibilityOutput = StringBuilder()
             visibilityOutput.append(
                 "TIME              VISIBILITY AVG/RANGE (km)\n"
-            )
-            visibilityOutput.append(
-                "------------------------------------------------\n"
-            )
 
-            for (i in 0 until count) {
-                val time = times?.optString(i, "--") ?: "--"
-                val visibility = getValues(samples, key, "visibility", i)
+private fun showAreaWeather(
+    root: LinearLayout,
+    samples: List<Map<String, JSONObject>>
+) {
+    val times = samples.firstOrNull()
+        ?.get("GFS_WEATHER")
+        ?.optJSONObject("hourly")
+        ?.optJSONArray("time")
 
-                visibilityOutput.append(
-                    String.format(
-                        Locale.US,
-                        "%-18s %s\n",
-                        time.replace("T", " "),
-                        visibilityText(visibility)
-                    )
-                )
-            }
+    val count = times?.length() ?: 0
 
-            addForecastTable(
-                root,
-                "$model AREA VISIBILITY",
-                visibilityOutput.toString()
+    for (model in listOf("GFS", "ECMWF")) {
+        val key = "${model}_WEATHER"
+
+        val output = StringBuilder()
+        output.append("TIME\tWIND AVG/RANGE (kn)\tWIND DIR\tGUST AVG/RANGE\n")
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+            val wind = getValues(samples, key, "wind_speed_10m", i)
+            val direction = getValues(samples, key, "wind_direction_10m", i)
+            val gust = getValues(samples, key, "wind_gusts_10m", i)
+
+            output.append(
+                "${time.replace("T", " ")}\t" +
+                "${rangeText(wind)}\t" +
+                "${directionMean(direction)}\t" +
+                "${rangeText(gust)}\n"
             )
         }
+
+        addForecastTable(root, "$model AREA WIND FORECAST", output.toString())
+
+        val rainOutput = StringBuilder()
+        rainOutput.append("TIME\tRAIN (mm) AVG/RANGE\tPROBABILITY AVG/RANGE (%)\n")
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+            val rain = getValues(samples, key, "rain", i)
+            val probability = getValues(
+                samples, key, "precipitation_probability", i
+            )
+
+            rainOutput.append(
+                "${time.replace("T", " ")}\t" +
+                "${rangeText(rain)}\t" +
+                "${rangeText(probability)}\n"
+            )
+        }
+
+        addForecastTable(root, "$model AREA RAINFALL", rainOutput.toString())
+
+        val cloudOutput = StringBuilder()
+        cloudOutput.append("TIME\tTOTAL\tLOW\tMID\tHIGH\n")
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+            val total = getValues(samples, key, "cloud_cover", i)
+            val low = getValues(samples, key, "cloud_cover_low", i)
+            val mid = getValues(samples, key, "cloud_cover_mid", i)
+            val high = getValues(samples, key, "cloud_cover_high", i)
+
+            cloudOutput.append(
+                "${time.replace("T", " ")}\t" +
+                "${rangeText(total)}\t" +
+                "${rangeText(low)}\t" +
+                "${rangeText(mid)}\t" +
+                "${rangeText(high)}\n"
+            )
+        }
+
+        addForecastTable(root, "$model AREA CLOUD COVER (%)", cloudOutput.toString())
+
+        val visibilityOutput = StringBuilder()
+        visibilityOutput.append("TIME\tVISIBILITY AVG/RANGE (km)\n")
+
+        for (i in 0 until count) {
+            val time = times?.optString(i, "--") ?: "--"
+            val visibility = getValues(samples, key, "visibility", i)
+
+            visibilityOutput.append(
+                "${time.replace("T", " ")}\t" +
+                "${visibilityText(visibility)}\n"
+            )
+        }
+
+        addForecastTable(root, "$model AREA VISIBILITY", visibilityOutput.toString())
     }
+}
 
     private fun showAreaMarine(
         root: LinearLayout,
@@ -598,79 +662,85 @@ Directions use circular averaging.
         val count = times?.length() ?: 0
 
         val waveTypes = listOf(
-            WaveType(
-                "SIGNIFICANT WAVE",
-                "wave_height",
-                "wave_direction",
-                "wave_period"
-            ),
-            WaveType(
-                "WIND WAVE",
-                "wind_wave_height",
-                "wind_wave_direction",
-                "wind_wave_period"
-            ),
-            WaveType(
-                "PRIMARY SWELL",
-                "swell_wave_height",
-                "swell_wave_direction",
-                "swell_wave_period"
-            ),
-            WaveType(
-                "SECONDARY SWELL",
-                "secondary_swell_wave_height",
-                "secondary_swell_wave_direction",
-                "secondary_swell_wave_period"
-            )
+
+private fun showAreaMarine(
+    root: LinearLayout,
+    samples: List<Map<String, JSONObject>>
+) {
+    val times = samples.firstOrNull()
+        ?.get("GFS_WAVES")
+        ?.optJSONObject("hourly")
+        ?.optJSONArray("time")
+
+    val count = times?.length() ?: 0
+
+    val waveTypes = listOf(
+        WaveType(
+            "SIGNIFICANT WAVE",
+            "wave_height",
+            "wave_direction",
+            "wave_period"
+        ),
+        WaveType(
+            "WIND WAVE",
+            "wind_wave_height",
+            "wind_wave_direction",
+            "wind_wave_period"
+        ),
+        WaveType(
+            "PRIMARY SWELL",
+            "swell_wave_height",
+            "swell_wave_direction",
+            "swell_wave_period"
+        ),
+        WaveType(
+            "SECONDARY SWELL",
+            "secondary_swell_wave_height",
+            "secondary_swell_wave_direction",
+            "secondary_swell_wave_period"
         )
+    )
 
-        for (model in listOf("GFS", "ECMWF")) {
-            val key = "${model}_WAVES"
+    for (model in listOf("GFS", "ECMWF")) {
+        val key = "${model}_WAVES"
 
-            for (wave in waveTypes) {
-                val output = StringBuilder()
+        for (wave in waveTypes) {
+            val output = StringBuilder()
+
+            output.append(
+                "TIME\tHEIGHT AVG/RANGE(m)\tDIRECTION\tPERIOD AVG/RANGE(s)\n"
+            )
+
+            for (i in 0 until count) {
+                val time = times?.optString(i, "--") ?: "--"
+
+                val height = getValues(samples, key, wave.height, i)
+                val direction = getValues(samples, key, wave.direction, i)
+                val period = getValues(samples, key, wave.period, i)
 
                 output.append(
-                    "TIME              HEIGHT AVG/RANGE(m)  DIRECTION   PERIOD AVG/RANGE(s)\n"
-                )
-                output.append(
-                    "-------------------------------------------------------------------------------\n"
-                )
-
-                for (i in 0 until count) {
-                    val time = times?.optString(i, "--") ?: "--"
-
-                    val height = getValues(samples, key, wave.height, i)
-                    val direction = getValues(samples, key, wave.direction, i)
-                    val period = getValues(samples, key, wave.period, i)
-
-                    output.append(
-                        String.format(
-                            Locale.US,
-                            "%-18s %-20s %-11s %s\n",
-                            time.replace("T", " "),
-                            rangeText(height),
-                            directionMean(direction),
-                            rangeText(period)
-                        )
-                    )
-                }
-
-                addForecastTable(
-                    root,
-                    "$model AREA ${wave.title}",
-                    output.toString()
+                    "${time.replace("T", " ")}\t" +
+                    "${rangeText(height)}\t" +
+                    "${directionMean(direction)}\t" +
+                    "${rangeText(period)}\n"
                 )
             }
-        }
 
-        addSpace(root, 8)
-        addText(
-            root,
-            "Wave height: metres | Direction: degrees | Period: seconds",
-            11f, Color.LTGRAY, false
-        )
+            addForecastTable(
+                root,
+                "$model AREA ${wave.title}",
+                output.toString()
+            )
+        }
     }
+
+    addSpace(root, 8)
+    addText(
+        root,
+        "Wave height: metres | Direction: degrees | Period: seconds",
+        11f, Color.LTGRAY, false
+    )
+}
 
     // Displays model run information once for the complete area.
     private fun showAreaModelRunInfo(
@@ -771,7 +841,7 @@ Directions use circular averaging.
 
     for ((rowIndex, line) in lines.withIndex()) {
 
-        val cells = line.trim().split(Regex("\\s{2,}"))
+        val cells = line.trim().split("\t")
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -881,7 +951,7 @@ private fun addForecastTable(
 
     for ((rowIndex, line) in lines.withIndex()) {
 
-        val cells = line.trim().split(Regex("\\s{2,}"))
+        val cells = line.trim().split("\t")
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
