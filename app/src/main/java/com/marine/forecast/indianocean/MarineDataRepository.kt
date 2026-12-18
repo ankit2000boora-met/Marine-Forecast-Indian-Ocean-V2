@@ -43,12 +43,34 @@ class MarineDataRepository {
         )
 
         data["ECMWF_WAVES"] = fetchJson(
-            marineUrl(lat, lon, "ecmwf_wam")
-        )
+    marineUrl(lat, lon, "ecmwf_wam")
+)
 
-        return data
+data["GFS_MODEL_INFO"] =
+    fetchModelMetadata("ncep_gfs_global")
+
+data["ECMWF_MODEL_INFO"] =
+    fetchModelMetadata("ecmwf_ifs")
+
+return data
     }
 
+    private fun fetchModelMetadata(model: String): JSONObject {
+    return try {
+        val address =
+            "https://api.open-meteo.com/data/$model/static/meta.json"
+
+        fetchJson(address)
+    } catch (e: Exception) {
+        JSONObject().apply {
+            put("metadata_error", true)
+            put(
+                "reason",
+                e.message ?: "Metadata unavailable"
+            )
+        }
+    }
+    }
     private fun weatherUrl(
         lat: String,
         lon: String,
