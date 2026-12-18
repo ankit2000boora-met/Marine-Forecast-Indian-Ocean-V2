@@ -733,6 +733,116 @@ Directions use circular averaging.
 
     // Draws a bordered table with individual row and column cells.
     
+ fun addForecastTable(
+    parent: LinearLayout,
+    heading: String,
+    content: String
+) {
+    addSpace(parent, 24)
+    addText(parent, heading, 18f, cyan, true)
+    addSpace(parent, 10)
+
+    val lines = content.lines()
+        .filter { it.isNotBlank() }
+        .filterNot { line ->
+            line.trim().all { it == '-' }
+        }
+
+    val tableCard = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(3, 3, 3, 3)
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(4, 35, 53))
+            cornerRadius = 10f
+            setStroke(3, cyan)
+        }
+    }
+
+    val horizontalScroll = HorizontalScrollView(this).apply {
+        isHorizontalScrollBarEnabled = true
+        isFillViewport = false
+    }
+
+    val table = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+
+    val density = resources.displayMetrics.density
+
+    for ((rowIndex, line) in lines.withIndex()) {
+
+        val cells = line.trim().split(Regex("\\s{2,}"))
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        for ((cellIndex, cell) in cells.withIndex()) {
+
+            // Fixed width for each column
+            val columnWidthDp = if (cellIndex == 0) {
+                165
+            } else {
+                215
+            }
+
+            val cellView = TextView(this).apply {
+                text = cell.trim()
+                textSize = 11f
+                typeface = Typeface.MONOSPACE
+                gravity = Gravity.CENTER_VERTICAL
+                setTextColor(if (rowIndex == 0) cyan else white)
+                setPadding(8, 12, 8, 12)
+
+                isSingleLine = true
+                maxLines = 1
+
+                setLineSpacing(2f, 1f)
+
+                background = GradientDrawable().apply {
+                    setColor(
+                        if (rowIndex == 0) {
+                            Color.rgb(9, 67, 87)
+                        } else {
+                            Color.rgb(4, 35, 53)
+                        }
+                    )
+                    setStroke(1, cyan)
+                }
+
+                if (rowIndex == 0) {
+                    setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                }
+            }
+
+            row.addView(
+                cellView,
+                LinearLayout.LayoutParams(
+                    (columnWidthDp * density).toInt(),
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+
+        table.addView(
+            row,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
+    horizontalScroll.addView(table)
+
+    tableCard.addView(
+        horizontalScroll,
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
 private fun addForecastTable(
     parent: LinearLayout,
     heading: String,
