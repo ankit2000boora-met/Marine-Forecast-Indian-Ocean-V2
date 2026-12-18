@@ -1,4 +1,3 @@
-
 package com.marine.forecast.indianocean
 
 import android.os.Bundle
@@ -321,6 +320,7 @@ class AreaForecastActivity : AppCompatActivity() {
                     showAreaSummary(forecastContainer)
                     showAreaWeather(forecastContainer, results)
                     showAreaMarine(forecastContainer, results)
+                    showAreaModelRunInfo(forecastContainer, results)
 
                     generateButton.isEnabled = true
                     generateButton.alpha = 1f
@@ -339,8 +339,7 @@ class AreaForecastActivity : AppCompatActivity() {
             }
         }.start()
     }
-
-    private fun getArray(
+        private fun getArray(
         samples: List<Map<String, JSONObject>>,
         dataKey: String,
         variable: String
@@ -647,9 +646,7 @@ Directions use circular averaging.
 
                     output.append(
                         String.format(
-                            Locale.
-                            
-US,
+                            Locale.US,
                             "%-18s %-20s %-11s %s\n",
                             time.replace("T", " "),
                             rangeText(height),
@@ -672,6 +669,65 @@ US,
             root,
             "Wave height: metres | Direction: degrees | Period: seconds",
             11f, Color.LTGRAY, false
+        )
+    }
+
+    // Displays model run information once for the complete area.
+    private fun showAreaModelRunInfo(
+        root: LinearLayout,
+        results: List<Map<String, JSONObject>>
+    ) {
+        fun formatRun(info: JSONObject?): String {
+            if (info == null ||
+                info.optBoolean("metadata_error", false)
+            ) {
+                return "Metadata unavailable"
+            }
+
+            val timestamp = info.optLong(
+                "last_run_initialisation_time",
+                0L
+            )
+
+            if (timestamp <= 0L) {
+                return "Not reported"
+            }
+
+            return try {
+                val formatter = java.text.SimpleDateFormat(
+                    "dd MMM yyyy, HH:mm",
+                    Locale.US
+                )
+                formatter.timeZone =
+                    java.util.TimeZone.getTimeZone("UTC")
+
+                formatter.format(
+                    java.util.Date(timestamp * 1000L)
+                ) + " UTC"
+
+            } catch (e: Exception) {
+                "Time unavailable"
+            }
+        }
+
+        val modelInfo = results.firstOrNull()
+
+        addSpace(root, 22)
+        addText(
+            root,
+            "MODEL RUN INITIALIZATION",
+            19f,
+            cyan,
+            true
+        )
+        addSpace(root, 10)
+
+        addInfoCard(
+            root,
+            "GFS latest reported run: " +
+                formatRun(modelInfo?.get("GFS_MODEL_INFO")) +
+                "\n\nECMWF latest reported run: " +
+                formatRun(modelInfo?.get("ECMWF_MODEL_INFO"))
         )
     }
 
