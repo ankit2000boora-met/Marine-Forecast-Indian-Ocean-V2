@@ -153,9 +153,10 @@ class PointForecastActivity : AppCompatActivity() {
                         showWaveForecast(forecastContainer, data)
                         showRainCloudForecast(forecastContainer, data)
                         showVisibilityForecast(forecastContainer, data)
-                        showSeaStateForecast(forecastContainer, data)
+showSeaStateForecast(forecastContainer, data)
+showModelRunInfo(forecastContainer, data)
 
-                        button.isEnabled = true
+button.isEnabled = true
                     }
                 } catch (e: Exception) {
                     runOnUiThread {
@@ -678,7 +679,59 @@ output.append(
     )  
 }  
 
-private fun addModelCard(  
+private fun showModelRunInfo(
+    root: LinearLayout,
+    data: Map<String, JSONObject>
+) {
+    fun formatRun(info: JSONObject?): String {
+        if (info == null || info.optBoolean("metadata_error", false)) {
+            return "Metadata unavailable"
+        }
+
+        val timestamp = info.optLong(
+            "last_run_initialisation_time",
+            0L
+        )
+
+        if (timestamp <= 0L) return "Not reported"
+
+        return try {
+            val formatter = java.text.SimpleDateFormat(
+                "dd MMM yyyy, HH:mm",
+                Locale.US
+            )
+            formatter.timeZone = java.util.TimeZone.getTimeZone("UTC")
+            formatter.format(java.util.Date(timestamp * 1000L)) + " UTC"
+        } catch (e: Exception) {
+            "Time unavailable"
+        }
+    }
+
+    addSpace(root, 22)
+    addText(root, "MODEL RUN INITIALIZATION", 19f, cyan, true)
+    addSpace(root, 10)
+
+    addText(
+        root,
+        "GFS latest reported run: " +
+            formatRun(data["GFS_MODEL_INFO"]),
+        14f,
+        white,
+        false
+    )
+
+    addSpace(root, 10)
+
+    addText(
+        root,
+        "ECMWF latest reported run: " +
+            formatRun(data["ECMWF_MODEL_INFO"]),
+        14f,
+        white,
+        false
+    )
+}
+    private fun addModelCard(  
     parent: LinearLayout,  
     model: String,  
     description: String  
